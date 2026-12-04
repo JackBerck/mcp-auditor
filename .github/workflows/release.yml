@@ -1,0 +1,47 @@
+name: release
+# Manual only. Builds, tests, packs and writes an SBOM. Publishes to npm only when
+# "publish" is ticked, with npm provenance. Needs the NPM_TOKEN secret (or npm trusted publishing).
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to npm (tag "next" for pre-releases)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck && npm run lint && npm test
+      - run: npm run build
+      - run: node scripts/check-licenses.mjs
+      - run: npm sbom --omit dev --sbom-format cyclonedx > vouchmcp-sbom.cdx.json
+      - run: npm pack
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: vouchmcp-release
+          path: |
+            vouchmcp-*.tgz
+            vouchmcp-sbom.cdx.json
+      - name: Publish
+        if: inputs.publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag=latest
+          case "$version" in *-*) tag=next;; esac
+          npm publish --provenance --access public --tag "$tag"

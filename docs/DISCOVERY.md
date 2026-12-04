@@ -27,6 +27,6 @@ When vouchmcp runs inside WSL2 (kernel release contains "microsoft"), it also ch
 
 `cmd /c npx …`, `cmd.exe /C "npx …"`, `powershell -Command …`, `pwsh -Command …` and `wsl -- …` are unwrapped one level before rules run. `npx.cmd` and `uvx.exe` are recognised. Paths with spaces in quotes are handled. Tests: `test/parsing.test.ts`, `test/discovery.test.ts`.
 
-## Not tested on a real Windows machine yet
+## Testing
 
-All Windows behaviour above is covered by unit tests that run on Linux, using `path.win32`. The CI matrix includes `windows-latest`, but CI has not run yet because nothing has been pushed.
+Windows behaviour is covered by unit tests using `path.win32`. The full test suite passes in CI on `windows-latest`, `macos-latest` and `ubuntu-latest` with Node 20 and 22. Discovery has not yet been checked against real client installs on a real machine; reports are welcome.

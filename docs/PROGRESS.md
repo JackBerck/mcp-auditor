@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M4 Package sources, supply chain, trust registry: **built, at STOP gate**. The registry ships empty. Seed entries and their evidence are drafted for the maintainer's review and not committed.
+M7 release candidate `0.1.0-rc.1`: **built, not published to npm**. The repository is public at https://github.com/JackBerck/mcp-auditor.
 
 ## Decisions taken at the M0 gate (2026-12-04)
 
@@ -36,7 +36,7 @@ Scope option A, name `vouchmcp`, registry npm plus PyPI, license Apache-2.0. See
 ## Verified here
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` pass on Linux (Node 22 here; engines allow 20+).
-- 357 tests, including ReDoS timing tests, tar/zip traversal and bomb tests, and registry schema-versus-code agreement.
+- 360 tests, including ReDoS timing tests, tar/zip traversal and bomb tests, and registry schema-versus-code agreement.
 - Live checks on 2026-12-04 against the real npm and PyPI registries and the real OSV dumps:
   - `check` finds CVE-2025-53109 and CVE-2025-53110 in `@modelcontextprotocol/server-filesystem@2025.3.28`, and none in 2.4.1;
   - CVE-2025-6514 in `mcp-remote@0.1.15`, and none in 0.1.16;
@@ -44,9 +44,17 @@ Scope option A, name `vouchmcp`, registry npm plus PyPI, license Apache-2.0. See
 
 ## Not verified
 
-- Windows and macOS: CI has never run, because nothing is pushed. Windows path logic is unit-tested with `path.win32` on Linux only.
 - Real client configs on a real machine.
 - Unverified discovery paths, marked in DISCOVERY.md.
+
+- M7:
+  - HTML report.
+  - `init-ci` and a composite GitHub Action, dogfooded in CI.
+  - Release workflow with SBOM and npm provenance.
+  - Version 0.1.0-rc.1, `npm pack` reviewed (59 files, about 81 kB), packed-tarball install smoke test.
+  - New README, `examples/`.
+  - 5 seed registry entries, maintainer-approved.
+- CI on GitHub (run for commit 879b1f4): all six test jobs passed (Windows, macOS, Ubuntu × Node 20 and 22), plus audit and registry. self-scan failed on SARIF upload permissions, fixed after that run.
 
 ## Not built in M4
 
@@ -57,8 +65,8 @@ Scope option A, name `vouchmcp`, registry npm plus PyPI, license Apache-2.0. See
 
 ## Next
 
-- Maintainer decision on the seed entries, then commit them.
-- M5 (reduced under option A) or M7 release-candidate prep.
+- Maintainer: add `NPM_TOKEN` (or trusted publishing), then run the release workflow to publish `0.1.0-rc.1` under the `next` tag.
+- M5 (source analysis), reduced under option A, and sandboxed tool-list capture are future work.
 
 ## Blockers
 

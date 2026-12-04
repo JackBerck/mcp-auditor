@@ -1,0 +1,26 @@
+# Releasing
+
+Releases are manual. Nothing publishes on push.
+
+## Checklist
+
+1. Make sure `main` is green in CI on all six Windows, macOS and Linux × Node 20 and 22 jobs, plus audit, registry and self-scan.
+2. Update `CHANGELOG.md`. Move items from Unreleased under the new version.
+3. Bump the version in both places: `npm version <x.y.z> --no-git-tag-version`, then edit `src/version.ts`. `test/version.test.ts` fails if they differ.
+4. If any rule changed, bump `rules/VERSION` and run `npm run docs:rules`.
+5. Check the package contents: `npm pack --dry-run`. It must contain only `dist/`, `rules/`, `registry/entries/`, `registry/schema/`, README, LICENSE, NOTICE and `package.json`.
+6. Commit as `chore(release): vX.Y.Z`, tag `vX.Y.Z`, and push the tag. The GitHub Action is referenced by tag (`JackBerck/mcp-auditor@vX.Y.Z`), so the tag is what users pin.
+7. Run the **release** workflow (Actions, then release, then Run workflow):
+   - `publish` unticked: builds, tests, packs and writes a CycloneDX SBOM as an artifact. Use this to check.
+   - `publish` ticked: also runs `npm publish --provenance`. Versions with a `-` (for example `0.1.0-rc.1`) go to the `next` dist-tag; others go to `latest`.
+8. Create a GitHub release from the tag. Attach the `.tgz` and the SBOM from the workflow run.
+
+## npm setup (once)
+
+- The package name is `vouchmcp`. `mcp-auditor` is taken on npm.
+- Add an npm automation token as the repository secret `NPM_TOKEN`, or configure npm trusted publishing for this repository and workflow (`release.yml`). Provenance needs `id-token: write`, which the workflow already has.
+
+## SBOM and licenses
+
+- `npm sbom --omit dev --sbom-format cyclonedx` lists the runtime tree: `yaml` only.
+- `node scripts/check-licenses.mjs` fails on any runtime license outside the allow list.

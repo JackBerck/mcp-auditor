@@ -4,6 +4,20 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    groups:
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Major upgrades of the toolchain need manual migration; take them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Types must match the lowest supported Node version (engines: >=20).
+      - dependency-name: "@types/node"
+        versions: [">=21"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]

@@ -6,6 +6,7 @@ vouchmcp check <package-ref>    Download a package without installing it, verify
 vouchmcp osv sync <npm|pypi>    Download the public OSV dump for offline vulnerability checks
 vouchmcp osv status             Show offline OSV data
 vouchmcp registry list|show <id>|validate [dir] [--online]|submit <ref>
+vouchmcp init-ci [dir]          Write .github/workflows/vouchmcp.yml (--force, --ref <tag|sha>)
 vouchmcp discover               List MCP client configs found on this machine
 vouchmcp discover --scan        Discover, then scan everything found
 vouchmcp lock [path]            Write vouchmcp.lock for configs and tool lists under path
@@ -15,7 +16,7 @@ vouchmcp explain <RULE_ID>      Show a rule's rationale, fix and references
 vouchmcp rules                  List all rules
 ```
 
-Planned and not implemented yet: `github:` package refs, `init-ci`, `--config`, `--sandbox`. Each one exits 2 with a clear message instead of doing something partial.
+Planned and not implemented yet: `github:` package refs, `--config`, `--sandbox`. Each one exits 2 with a clear message instead of doing something partial.
 
 ## Network use
 
@@ -84,7 +85,7 @@ If a server already runs in your client, save its `tools/list` response as `<ser
 
 | Option | Meaning |
 |---|---|
-| `--format text\|json\|sarif\|markdown` | Output format. SARIF 2.1.0 works with GitHub code scanning. |
+| `--format text\|json\|sarif\|markdown\|html` | Output format. SARIF 2.1.0 works with GitHub code scanning. HTML is one self-contained file with no scripts. |
 | `-o, --output <file>` | Write the report to a file |
 | `--severity-threshold <level>` | Exit 1 at or above this severity (default `high`) |
 | `--rules <dir>` | Extra rule YAML directory (repeatable) |
@@ -130,3 +131,16 @@ An expired suppression stops suppressing and raises `VMCP-SYS-001` (high), which
 - per tool list: a hash per tool, prompt and resource.
 
 The 2026-07-28 cache fields `ttlMs` and `cacheScope`, and `_meta`, are ignored. Commit the lockfile and run `vouchmcp verify` in CI.
+
+## GitHub Action
+
+`action.yml` at the repository root is a composite action. It builds vouchmcp from the pinned ref, runs `scan` or `verify`, writes SARIF and adds a Markdown job summary.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `command` | `scan` | `scan` or `verify` |
+| `path` | `.` | Folder or file to audit |
+| `severity-threshold` | `high` | Fail the step at or above this severity |
+| `sarif-file` | `vouchmcp.sarif` | SARIF output path |
+
+The output `exit-code` gives the vouchmcp exit code. `vouchmcp init-ci` writes a workflow that uses the action and uploads SARIF to code scanning. Inputs reach the shell only through environment variables, never through `${{ }}` inside `run:`.

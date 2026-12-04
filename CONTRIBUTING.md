@@ -20,6 +20,10 @@ npm run typecheck && npm run lint && npm test
 4. Run `npm run docs:rules` to regenerate `docs/RULES.md`.
 5. New rules start as `status: experimental`. Promote a rule to `stable` only with a false-positive check on benign data. Say in the PR what you ran.
 
+## Registry entries
+
+Run `vouchmcp registry submit <ref>` and complete every TODO. Follow docs/REGISTRY-GOVERNANCE.md, and copy `.github/registry_entry_template.md` into the PR description. CI re-downloads the artifact and checks the hash.
+
 ## Pull requests
 
 - Conventional commit messages (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).

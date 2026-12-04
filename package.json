@@ -1,15 +1,15 @@
 {
   "name": "vouchmcp",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.1",
   "description": "Local-first auditor for MCP servers and agent configs, with a human-reviewed, hash-pinned trust registry.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JackBerck/vouchmcp.git"
+    "url": "git+https://github.com/JackBerck/mcp-auditor.git"
   },
-  "homepage": "https://github.com/JackBerck/vouchmcp#readme",
+  "homepage": "https://github.com/JackBerck/mcp-auditor#readme",
   "bugs": {
-    "url": "https://github.com/JackBerck/vouchmcp/issues"
+    "url": "https://github.com/JackBerck/mcp-auditor/issues"
   },
   "type": "module",
   "engines": {

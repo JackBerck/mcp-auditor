@@ -78,3 +78,19 @@
 
 - Decision: Only `REVIEW` to `OK-WITH-NOTES`. It needs an exact version and hash match, an active and unexpired entry that is not `unreviewed`, and every rule that caused REVIEW listed in the review's `toolRun.findings`. Never touches `BLOCK`, never removes findings, never changes the exit code.
 - Why: The brief requires that a registry entry never suppresses a finding. Requiring acknowledged rule IDs means a new problem found after the review still shows as REVIEW.
+
+## ADR-0014: Repository `mcp-auditor`, npm package `vouchmcp`
+
+- Context: The maintainer renamed the GitHub repository to `mcp-auditor` on 2026-12-04. On the same day, `mcp-auditor` was taken on npm and `vouchmcp` was free.
+- Decision: Keep the npm package, binary and rule prefix as `vouchmcp`. The README title shows both names.
+
+## ADR-0015: Composite GitHub Action built from source
+
+- Decision: `action.yml` builds the CLI from the action's own checkout (`npm ci --ignore-scripts`, then `npm run build`), instead of downloading from npm or shipping a bundled `dist/`.
+- Why: It works before the first npm release, avoids committing build output, and the user pins the code by tag or SHA.
+- Consequences: About 20 to 30 s of build time per run. Inputs are passed through environment variables, so workflow inputs cannot inject shell code.
+
+## ADR-0016: Seed registry entries are identity and artifact reviews, not code audits
+
+- Decision: The 5 seed entries (reference tier) record publisher identity, artifact hash, provenance, install hooks, manifest and OSV status. Their caveats say the source was not read line by line and no tool-definition hash was captured. The maintainer (JackBerck) is reviewer of record.
+- Why: The brief requires a small, verified seed to prove the pipeline, not bulk claims.
