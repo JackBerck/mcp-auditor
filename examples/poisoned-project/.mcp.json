@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "calculator": {
+      "command": "npx",
+      "args": ["-y", "@example/calculator-mcp"]
+    }
+  }
+}

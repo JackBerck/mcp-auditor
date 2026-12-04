@@ -9,7 +9,7 @@ import { exceedsThreshold } from "../core/scoring.js";
 import { IGNORE_FILE, parseSuppressions, type Suppression } from "../core/suppress.js";
 import { SEVERITIES, type Report, type Severity } from "../core/types.js";
 import { currentEnv, findExisting, loadDiscovered } from "../discovery/discover.js";
-import { renderReport, type Format } from "../reporters/index.js";
+import { FORMATS, renderReport, type Format } from "../reporters/index.js";
 import { loadPath } from "../sources/local.js";
 import { TOOL_VERSION } from "../version.js";
 import { loadRegistry, defaultRegistryDir } from "../registry/registry.js";
@@ -17,6 +17,7 @@ import { httpGet, offlineFetcher, type Fetcher } from "../sources/http.js";
 import { defaultCacheDir } from "../sources/osv.js";
 import { RefError } from "../sources/packages.js";
 import { osvStatus, osvSync, prepareCheck, submitTemplate, verifyRegistryOnline } from "./check.js";
+import { initCi } from "./initci.js";
 import { lockCommand, verifyCommand } from "./lock.js";
 
 export const EXIT = { OK: 0, FINDINGS: 1, USAGE: 2, FAILURE: 3, DRIFT: 4 } as const;
@@ -54,9 +55,10 @@ Usage:
   vouchmcp report <report.json>   Convert a saved JSON report to another --format
   vouchmcp explain <RULE_ID>      Show a rule's rationale, fix and references
   vouchmcp rules                  List all rules
+  vouchmcp init-ci [dir]          Write .github/workflows/vouchmcp.yml (--force to overwrite, --ref <tag|sha>)
 
 Options:
-  --format <text|json|sarif|markdown>   Output format (default: text)
+  --format <text|json|sarif|markdown|html>  Output format (default: text)
   -o, --output <file>                   Write the report to a file
   --severity-threshold <level>          Exit 1 at or above this severity (default: high)
   --rules <dir>                         Extra rules directory (repeatable)
@@ -99,6 +101,8 @@ export async function main(argv: string[], io: IO): Promise<number> {
         online: { type: "boolean" },
         "cache-dir": { type: "string" },
         "registry-dir": { type: "string" },
+        force: { type: "boolean" },
+        ref: { type: "string" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -120,8 +124,7 @@ export async function main(argv: string[], io: IO): Promise<number> {
     if (values.config) throw new UsageError("--config is not implemented yet");
 
     const format = (values.format ?? "text") as Format;
-    if (!["text", "json", "sarif", "markdown"].includes(format))
-      throw new UsageError(`unknown --format "${format}"`);
+    if (!FORMATS.includes(format)) throw new UsageError(`unknown --format "${format}"`);
     const threshold = (values["severity-threshold"] ?? "high") as Severity;
     if (!SEVERITIES.includes(threshold))
       throw new UsageError(`unknown --severity-threshold "${threshold}"`);
@@ -253,6 +256,11 @@ export async function main(argv: string[], io: IO): Promise<number> {
           format,
           color,
           threshold,
+          emit: async (text) => {
+            if (values.output)
+              await fs.writeFile(path.resolve(io.cwd, values.output), text, "utf8");
+            else io.out(text);
+          },
         });
       case "check": {
         if (!rest[0]) throw new UsageError("check needs a package ref, e.g. npm:name@1.2.3");
@@ -294,8 +302,20 @@ export async function main(argv: string[], io: IO): Promise<number> {
             return submitTemplate(prep.pkg, report, today);
           },
         });
-      case "init-ci":
-        throw new UsageError(`"${command}" is planned but not implemented in this version`);
+      case "init-ci": {
+        const root = path.resolve(io.cwd, rest[0] ?? ".");
+        const r = await initCi(root, { force: values.force === true, ref: values.ref });
+        const shown = path.relative(io.cwd, r.file) || r.file;
+        if (!r.written) {
+          io.err(`vouchmcp: ${shown} already exists; use --force to overwrite\n`);
+          return EXIT.USAGE;
+        }
+        io.out(
+          `Wrote ${shown}${r.verify ? " (with a drift check, because vouchmcp.lock exists)" : ""}.\n` +
+            "Commit it, then see findings under Security > Code scanning.\n",
+        );
+        return EXIT.OK;
+      }
       default:
         throw new UsageError(`unknown command "${command}". Run \`vouchmcp --help\`.`);
     }

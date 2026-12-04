@@ -48,7 +48,13 @@ export async function verifyCommand(
   target: string,
   explicit: string | undefined,
   io: IO,
-  opts: { rules: RuleSet; format: Format; color: boolean; threshold: Severity },
+  opts: {
+    rules: RuleSet;
+    format: Format;
+    color: boolean;
+    threshold: Severity;
+    emit?: (text: string) => Promise<void>;
+  },
 ): Promise<number> {
   const stat = await fs.stat(target).catch(() => undefined);
   if (!stat) {
@@ -78,6 +84,8 @@ export async function verifyCommand(
     { ...input, gaps: [], target: `${input.target} vs ${displayPath(file, io.cwd)}` },
     { rules: opts.rules, analyzers: [driftAnalyzer], ...(io.today ? { today: io.today } : {}) },
   );
-  io.out(renderReport(report, opts.rules, opts.format, { color: opts.color }));
+  const rendered = renderReport(report, opts.rules, opts.format, { color: opts.color });
+  if (opts.emit) await opts.emit(rendered);
+  else io.out(rendered);
   return report.findings.some((f) => !f.suppressed) ? 4 : 0;
 }

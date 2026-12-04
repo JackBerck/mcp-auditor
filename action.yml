@@ -1,0 +1,54 @@
+name: vouchmcp MCP audit
+description: Audit MCP server configs, tool lists and agent settings in your repository. Runs nothing it scans.
+author: JackBerck
+branding:
+  icon: shield
+  color: blue
+inputs:
+  command:
+    description: "scan (audit configs) or verify (fail on drift from vouchmcp.lock)"
+    default: scan
+  path:
+    description: Folder or file to audit, relative to the workspace
+    default: "."
+  severity-threshold:
+    description: Fail the step on findings at or above this severity (info, low, medium, high, critical)
+    default: high
+  sarif-file:
+    description: Where to write the SARIF report (for github/codeql-action/upload-sarif)
+    default: vouchmcp.sarif
+outputs:
+  exit-code:
+    description: "vouchmcp exit code: 0 ok, 1 findings at threshold, 4 drift"
+    value: ${{ steps.run.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+    - name: Build vouchmcp
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+    - name: Run vouchmcp
+      id: run
+      shell: bash
+      env:
+        VMCP_BIN: ${{ github.action_path }}/dist/cli/index.js
+        VMCP_COMMAND: ${{ inputs.command }}
+        VMCP_PATH: ${{ inputs.path }}
+        VMCP_THRESHOLD: ${{ inputs.severity-threshold }}
+        VMCP_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        case "$VMCP_COMMAND" in scan|verify) ;; *) echo "::error::command must be scan or verify"; exit 2;; esac
+        set +e
+        node "$VMCP_BIN" "$VMCP_COMMAND" "$VMCP_PATH" --severity-threshold "$VMCP_THRESHOLD" --format json -o vouchmcp-report.json
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f vouchmcp-report.json ]; then
+          node "$VMCP_BIN" report vouchmcp-report.json --format sarif -o "$VMCP_SARIF"
+          node "$VMCP_BIN" report vouchmcp-report.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit $code
