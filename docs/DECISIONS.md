@@ -79,10 +79,11 @@
 - Decision: Only `REVIEW` to `OK-WITH-NOTES`. It needs an exact version and hash match, an active and unexpired entry that is not `unreviewed`, and every rule that caused REVIEW listed in the review's `toolRun.findings`. Never touches `BLOCK`, never removes findings, never changes the exit code.
 - Why: The brief requires that a registry entry never suppresses a finding. Requiring acknowledged rule IDs means a new problem found after the review still shows as REVIEW.
 
-## ADR-0014: Repository `mcp-auditor`, npm package `vouchmcp`
+## ADR-0014: Repository `mcp-auditor`, npm package `@jackberck/vouchmcp`
 
 - Context: The maintainer renamed the GitHub repository to `mcp-auditor` on 2026-12-04. On the same day, `mcp-auditor` was taken on npm and `vouchmcp` was free.
-- Decision: Keep the npm package, binary and rule prefix as `vouchmcp`. The README title shows both names.
+- Decision: Keep the binary and rule prefix as `vouchmcp`. The README title shows both names.
+- Update 2026-12-04: the first publish of `vouchmcp` failed with npm's `E403 Package name too similar to existing package vouch-mcp`. The npm package is now the scoped `@jackberck/vouchmcp`; the installed command is still `vouchmcp`.
 
 ## ADR-0015: Composite GitHub Action built from source
 

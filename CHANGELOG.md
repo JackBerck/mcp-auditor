@@ -19,5 +19,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: Se
 - HTML report format (self-contained, no scripts, Content-Security-Policy `default-src 'none'`).
 - `init-ci` command and a composite GitHub Action (`JackBerck/mcp-auditor@<ref>`) with SARIF output and a job summary.
 - `verify` honours `--output`.
-- Manual release workflow with SBOM and npm provenance.
+- Manual release workflow with SBOM and npm provenance. Published on npm as `@jackberck/vouchmcp` (command `vouchmcp`).
 - SUP rules 001, 003–006, 008–013 and DRF-006. Rule set now 53 rules.

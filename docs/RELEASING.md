@@ -17,7 +17,7 @@ Releases are manual. Nothing publishes on push.
 
 ## npm setup (once)
 
-- The package name is `vouchmcp`. `mcp-auditor` is taken on npm.
+- The package name is `@jackberck/vouchmcp` (scoped, published with `--access public`). npm rejects the unscoped `vouchmcp` as too similar to `vouch-mcp`, and `mcp-auditor` is taken. The command is `vouchmcp`.
 - Option A, token: create a granular access token on npmjs.com with **Read and write (publish and stage)**, **All packages** (until the package exists) and **Bypass two-factor authentication** ticked. Without bypass 2FA, publishing fails with `E403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required`. Save it as the repository secret `NPM_TOKEN`.
 - Option B, trusted publishing (preferred once the package exists): on npmjs.com, open the package, then Settings, then Trusted publisher, then GitHub Actions. Owner `JackBerck`, repository `mcp-auditor`, workflow `release.yml`. Then delete the `NPM_TOKEN` secret. The workflow upgrades npm to 11.x, which trusted publishing needs.
 - Provenance needs `id-token: write`, which the workflow already has.

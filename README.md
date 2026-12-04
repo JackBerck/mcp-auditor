@@ -107,11 +107,11 @@ Without `npm link`, run `node dist/cli/index.js <command>`.
 **From npm (after the first release):**
 
 ```sh
-npx vouchmcp scan .          # one-off
-npm install -g vouchmcp      # or install globally
+npx @jackberck/vouchmcp scan .        # one-off
+npm install -g @jackberck/vouchmcp    # or install globally; the command is `vouchmcp`
 ```
 
-The npm package is named `vouchmcp`; the name `mcp-auditor` is taken on npm.
+The npm package is scoped as `@jackberck/vouchmcp`. npm refused the unscoped name `vouchmcp` as too similar to an existing package, and `mcp-auditor` is taken.
 
 ## Quick start
 
