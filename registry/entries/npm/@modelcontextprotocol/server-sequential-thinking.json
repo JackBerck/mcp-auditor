@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "npm/@modelcontextprotocol/server-sequential-thinking",
+  "ecosystem": "npm",
+  "package": "@modelcontextprotocol/server-sequential-thinking",
+  "repository": "https://github.com/modelcontextprotocol/servers",
+  "publisher": {
+    "name": "Model Context Protocol project (modelcontextprotocol GitHub organization)",
+    "verification": [
+      {
+        "method": "repository-org",
+        "detail": "Package repository is modelcontextprotocol/servers; its README lists this server under Reference Servers.",
+        "evidence": "https://github.com/modelcontextprotocol/servers"
+      },
+      {
+        "method": "provenance",
+        "detail": "npm SLSA provenance names https://github.com/modelcontextprotocol/servers, workflow .github/workflows/release.yml, commit c799c8552b0f27b7a33a7b9233773da144dddcf5; subject sha512 equals the downloaded tarball. Signature not verified by vouchmcp.",
+        "evidence": "https://registry.npmjs.org/@modelcontextprotocol%2fserver-sequential-thinking/2.2.0"
+      }
+    ]
+  },
+  "tier": "reference",
+  "status": "active",
+  "reviews": [
+    {
+      "version": "2.2.0",
+      "artifact": {
+        "filename": "server-sequential-thinking-2.2.0.tgz",
+        "integrity": "sha512-Tv3AniI/gc+X2J4YjJmZ0BCP/82clUTvOt7Z9z8PWHEdE4/123iHUyJJk0dRMCE/mlskmOuBAgHv+pDq6KvBDA=="
+      },
+      "toolDefinitionHash": null,
+      "toolDefinitionNote": "Not captured: vouchmcp has no sandboxed handshake yet, and the brief forbids running the server outside a sandbox.",
+      "reviewedAt": "2026-12-04",
+      "expires": "2027-06-02",
+      "reviewers": ["JackBerck"],
+      "toolRun": {
+        "tool": "vouchmcp",
+        "toolVersion": "0.1.0-rc.1",
+        "rulesVersion": "2026.12.0",
+        "verdict": "NO-FINDINGS",
+        "findings": []
+      },
+      "evidence": [
+        {
+          "title": "Reference servers list (README)",
+          "url": "https://github.com/modelcontextprotocol/servers#reference-servers"
+        },
+        {
+          "title": "npm registry metadata for this version",
+          "url": "https://registry.npmjs.org/@modelcontextprotocol%2fserver-sequential-thinking/2.2.0"
+        }
+      ],
+      "caveats": [
+        "Upstream describes reference servers as educational examples, not production-ready solutions.",
+        "Source code was not reviewed line by line; this review covers publisher identity, artifact hash, provenance, install hooks, manifest and OSV status.",
+        "Version published 2026-11-18, one to three weeks before review; little outside scrutiny yet.",
+        "Has no file or network tools; it only structures the model's own reasoning steps."
+      ]
+    }
+  ]
+}

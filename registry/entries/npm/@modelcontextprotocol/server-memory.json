@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "npm/@modelcontextprotocol/server-memory",
+  "ecosystem": "npm",
+  "package": "@modelcontextprotocol/server-memory",
+  "repository": "https://github.com/modelcontextprotocol/servers",
+  "publisher": {
+    "name": "Model Context Protocol project (modelcontextprotocol GitHub organization)",
+    "verification": [
+      {
+        "method": "repository-org",
+        "detail": "Package repository is modelcontextprotocol/servers; its README lists this server under Reference Servers.",
+        "evidence": "https://github.com/modelcontextprotocol/servers"
+      },
+      {
+        "method": "provenance",
+        "detail": "npm SLSA provenance names https://github.com/modelcontextprotocol/servers, workflow .github/workflows/release.yml, commit b502fd9fc711de7285977396db3b8a732d1c9f64; subject sha512 equals the downloaded tarball. Signature not verified by vouchmcp.",
+        "evidence": "https://registry.npmjs.org/@modelcontextprotocol%2fserver-memory/2.2.2"
+      }
+    ]
+  },
+  "tier": "reference",
+  "status": "active",
+  "reviews": [
+    {
+      "version": "2.2.2",
+      "artifact": {
+        "filename": "server-memory-2.2.2.tgz",
+        "integrity": "sha512-7t7Gwt7LTbYSaT1jtNXKnKEPAieo63qHKoHlfLcTmQroNZnOFpd/IpGN0milAmDdLOUBpesVmMzJhIwAipu8Ug=="
+      },
+      "toolDefinitionHash": null,
+      "toolDefinitionNote": "Not captured: vouchmcp has no sandboxed handshake yet, and the brief forbids running the server outside a sandbox.",
+      "reviewedAt": "2026-12-04",
+      "expires": "2027-06-02",
+      "reviewers": ["JackBerck"],
+      "toolRun": {
+        "tool": "vouchmcp",
+        "toolVersion": "0.1.0-rc.1",
+        "rulesVersion": "2026.12.0",
+        "verdict": "NO-FINDINGS",
+        "findings": []
+      },
+      "evidence": [
+        {
+          "title": "Reference servers list (README)",
+          "url": "https://github.com/modelcontextprotocol/servers#reference-servers"
+        },
+        {
+          "title": "npm registry metadata for this version",
+          "url": "https://registry.npmjs.org/@modelcontextprotocol%2fserver-memory/2.2.2"
+        }
+      ],
+      "caveats": [
+        "Upstream describes reference servers as educational examples, not production-ready solutions.",
+        "Source code was not reviewed line by line; this review covers publisher identity, artifact hash, provenance, install hooks, manifest and OSV status.",
+        "Version published 2026-11-27, one to three weeks before review; little outside scrutiny yet.",
+        "Stores whatever the model writes in a local file. Do not let it store secrets."
+      ]
+    }
+  ]
+}

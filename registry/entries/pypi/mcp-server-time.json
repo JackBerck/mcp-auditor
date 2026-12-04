@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "pypi/mcp-server-time",
+  "ecosystem": "pypi",
+  "package": "mcp-server-time",
+  "repository": "https://github.com/modelcontextprotocol/servers",
+  "publisher": {
+    "name": "Model Context Protocol project (modelcontextprotocol GitHub organization)",
+    "verification": [
+      {
+        "method": "repository-org",
+        "detail": "Package repository is modelcontextprotocol/servers; its README lists this server under Reference Servers.",
+        "evidence": "https://github.com/modelcontextprotocol/servers"
+      },
+      {
+        "method": "provenance",
+        "detail": "PEP 740 attestation publisher is GitHub repository modelcontextprotocol/servers, workflow release.yml; subject sha256 equals the downloaded wheel. Signature not verified by vouchmcp.",
+        "evidence": "https://pypi.org/project/mcp-server-time/2026.11.27/"
+      }
+    ]
+  },
+  "tier": "reference",
+  "status": "active",
+  "reviews": [
+    {
+      "version": "2026.11.27",
+      "artifact": {
+        "filename": "mcp_server_time-2026.11.27-py3-none-any.whl",
+        "integrity": "sha256-IWaoTxDQ8L43Tx3XNGoCL2jmIpMySHogQKr9mqJhYIA="
+      },
+      "toolDefinitionHash": null,
+      "toolDefinitionNote": "Not captured: vouchmcp has no sandboxed handshake yet, and the brief forbids running the server outside a sandbox.",
+      "reviewedAt": "2026-12-04",
+      "expires": "2027-06-02",
+      "reviewers": ["JackBerck"],
+      "toolRun": {
+        "tool": "vouchmcp",
+        "toolVersion": "0.1.0-rc.1",
+        "rulesVersion": "2026.12.0",
+        "verdict": "NO-FINDINGS",
+        "findings": []
+      },
+      "evidence": [
+        {
+          "title": "Reference servers list (README)",
+          "url": "https://github.com/modelcontextprotocol/servers#reference-servers"
+        },
+        {
+          "title": "PyPI release page",
+          "url": "https://pypi.org/project/mcp-server-time/2026.11.27/"
+        }
+      ],
+      "caveats": [
+        "Upstream describes reference servers as educational examples, not production-ready solutions.",
+        "Source code was not reviewed line by line; this review covers publisher identity, artifact hash, provenance, install hooks, manifest and OSV status.",
+        "Version published 2026-11-27, one to three weeks before review; little outside scrutiny yet.",
+        "No file or network access beyond the local clock and time-zone data."
+      ]
+    }
+  ]
+}
