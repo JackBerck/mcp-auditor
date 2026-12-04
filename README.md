@@ -1,6 +1,7 @@
 # mcp-auditor (`vouchmcp`)
 
 [![ci](https://github.com/JackBerck/mcp-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/JackBerck/mcp-auditor/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@jackberck/vouchmcp/next.svg?label=npm)](https://www.npmjs.com/package/@jackberck/vouchmcp)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Node >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
@@ -104,7 +105,7 @@ npm link            # optional: puts `vouchmcp` on your PATH
 
 Without `npm link`, run `node dist/cli/index.js <command>`.
 
-**From npm (after the first release):**
+**From npm (release candidate, with npm provenance):**
 
 ```sh
 npx @jackberck/vouchmcp scan .        # one-off
