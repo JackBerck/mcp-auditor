@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "podman",
+      "args": [
+        "run",
+        "-i",
+        "registry.example.com:5000/mcp:1.4.0"
+      ]
+    }
+  }
+}

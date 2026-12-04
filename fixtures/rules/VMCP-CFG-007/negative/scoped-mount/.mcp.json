@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-v",
+        "/home/alice/app:/data:ro",
+        "example/mcp:1.0.0"
+      ]
+    }
+  }
+}

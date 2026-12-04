@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "acme": {
+      "source": {
+        "source": "git",
+        "url": "https://git.example.com/plugins.git"
+      }
+    }
+  }
+}

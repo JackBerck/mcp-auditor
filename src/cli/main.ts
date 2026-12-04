@@ -1,0 +1,311 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { ANALYZERS } from "../analyzers/index.js";
+import { runEngine } from "../core/engine.js";
+import type { ScanInput } from "../core/model.js";
+import { loadRules, defaultRulesDir, type RuleSet } from "../core/rules.js";
+import { exceedsThreshold } from "../core/scoring.js";
+import { IGNORE_FILE, parseSuppressions, type Suppression } from "../core/suppress.js";
+import { SEVERITIES, type Report, type Severity } from "../core/types.js";
+import { currentEnv, findExisting, loadDiscovered } from "../discovery/discover.js";
+import { renderReport, type Format } from "../reporters/index.js";
+import { loadPath } from "../sources/local.js";
+import { TOOL_VERSION } from "../version.js";
+import { lockCommand, verifyCommand } from "./lock.js";
+
+export const EXIT = { OK: 0, FINDINGS: 1, USAGE: 2, FAILURE: 3, DRIFT: 4 } as const;
+
+export interface IO {
+  out: (s: string) => void;
+  err: (s: string) => void;
+  cwd: string;
+  /** Fixed "today" for tests. */
+  today?: Date;
+  isTTY?: boolean;
+}
+
+export class UsageError extends Error {}
+
+const HELP = `vouchmcp ${TOOL_VERSION}
+Audit MCP servers and agent configs before you trust them. Reads files; runs nothing.
+
+Usage:
+  vouchmcp scan [path]            Scan a config file, tools-list JSON, or project folder (default: .)
+  vouchmcp discover               List MCP client configs found on this machine
+  vouchmcp discover --scan        Discover, then scan everything found
+  vouchmcp lock [path]            Write vouchmcp.lock for configs and tool lists under path
+  vouchmcp verify [path]          Compare current state with vouchmcp.lock (exit 4 on drift)
+  vouchmcp report <report.json>   Convert a saved JSON report to another --format
+  vouchmcp explain <RULE_ID>      Show a rule's rationale, fix and references
+  vouchmcp rules                  List all rules
+
+Options:
+  --format <text|json|sarif|markdown>   Output format (default: text)
+  -o, --output <file>                   Write the report to a file
+  --severity-threshold <level>          Exit 1 at or above this severity (default: high)
+  --rules <dir>                         Extra rules directory (repeatable)
+  --ignore-file <file>                  Suppressions file (default: ${IGNORE_FILE} in the scanned folder)
+  --baseline <report.json>              Hide findings already present in an earlier JSON report
+  --lockfile <file>                     Lockfile path for lock/verify (default: vouchmcp.lock)
+  --experimental                        Show experimental rules (never affect the verdict)
+  --offline, --no-network               Never use the network (current commands never do)
+  --no-color                            Plain text output
+  --json-errors                         Print errors as JSON on stderr
+  -h, --help, -v, --version
+
+Exit codes: 0 ok, 1 findings at/above threshold, 2 usage error, 3 scan failure, 4 drift.
+`;
+
+export async function main(argv: string[], io: IO): Promise<number> {
+  let jsonErrors = argv.includes("--json-errors");
+  try {
+    const { values, positionals } = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      strict: true,
+      options: {
+        format: { type: "string" },
+        output: { type: "string", short: "o" },
+        "severity-threshold": { type: "string" },
+        rules: { type: "string", multiple: true },
+        "ignore-file": { type: "string" },
+        baseline: { type: "string" },
+        lockfile: { type: "string" },
+        config: { type: "string" },
+        sandbox: { type: "string" },
+        experimental: { type: "boolean" },
+        offline: { type: "boolean" },
+        "no-network": { type: "boolean" },
+        "no-color": { type: "boolean" },
+        "json-errors": { type: "boolean" },
+        scan: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+        version: { type: "boolean", short: "v" },
+      },
+    });
+    jsonErrors = values["json-errors"] === true;
+    if (values.version) {
+      io.out(`${TOOL_VERSION}\n`);
+      return EXIT.OK;
+    }
+    const [command, ...rest] = positionals;
+    if (values.help || !command) {
+      io.out(HELP);
+      return command || values.help ? EXIT.OK : EXIT.USAGE;
+    }
+    if (values.sandbox)
+      throw new UsageError(
+        "--sandbox (dynamic mode) is not implemented in this version; nothing was run",
+      );
+    if (values.config) throw new UsageError("--config is not implemented yet");
+
+    const format = (values.format ?? "text") as Format;
+    if (!["text", "json", "sarif", "markdown"].includes(format))
+      throw new UsageError(`unknown --format "${format}"`);
+    const threshold = (values["severity-threshold"] ?? "high") as Severity;
+    if (!SEVERITIES.includes(threshold))
+      throw new UsageError(`unknown --severity-threshold "${threshold}"`);
+    const rules = await loadRules([
+      defaultRulesDir(),
+      ...(values.rules ?? []).map((r) => path.resolve(io.cwd, r)),
+    ]);
+    const color =
+      !values["no-color"] && !process.env.NO_COLOR && io.isTTY === true && !values.output;
+
+    const emit = async (report: Report): Promise<void> => {
+      const text = renderReport(report, rules, format, { color });
+      if (values.output) await fs.writeFile(path.resolve(io.cwd, values.output), text, "utf8");
+      else io.out(text);
+    };
+
+    const scanInput = async (input: ScanInput, scanDir: string): Promise<number> => {
+      addMetadataGaps(input);
+      const today = io.today ?? new Date();
+      const suppressions = await readSuppressions(
+        values["ignore-file"]
+          ? path.resolve(io.cwd, values["ignore-file"])
+          : path.join(scanDir, IGNORE_FILE),
+        today,
+      );
+      const report = await runEngine(input, {
+        rules,
+        analyzers: ANALYZERS,
+        suppressions,
+        today,
+        includeExperimental: values.experimental === true,
+      });
+      if (values.baseline) await applyBaseline(report, path.resolve(io.cwd, values.baseline));
+      await emit(report);
+      if (
+        report.errors.length &&
+        !report.findings.length &&
+        !input.servers.length &&
+        !input.toolSets.length &&
+        !input.settings.length &&
+        !input.instructions.length
+      ) {
+        return EXIT.FAILURE;
+      }
+      return exceedsThreshold(report.findings, threshold) ? EXIT.FINDINGS : EXIT.OK;
+    };
+
+    switch (command) {
+      case "scan": {
+        const target = path.resolve(io.cwd, rest[0] ?? ".");
+        const stat = await fs.stat(target).catch(() => undefined);
+        if (!stat) throw new UsageError(`path not found: ${rest[0] ?? "."}`);
+        if (/^(npm|pypi|github):/.test(rest[0] ?? ""))
+          throw new UsageError(
+            "package references are supported by `vouchmcp check` (not yet implemented)",
+          );
+        const input = await loadPath(target);
+        input.target = rest[0] ?? ".";
+        return scanInput(input, stat.isDirectory() ? target : path.dirname(target));
+      }
+      case "discover": {
+        const found = await findExisting(await currentEnv(io.cwd));
+        if (values.scan) return scanInput(await loadDiscovered(found), io.cwd);
+        if (format === "json")
+          io.out(
+            JSON.stringify(
+              found.map(({ path: _p, ...f }) => f),
+              null,
+              2,
+            ) + "\n",
+          );
+        else if (!found.length) io.out("No known MCP client config files found.\n");
+        else
+          for (const f of found)
+            io.out(
+              `${f.client.padEnd(15)} ${f.scope.padEnd(8)} ${f.kind.padEnd(9)} ${f.display}\n`,
+            );
+        return EXIT.OK;
+      }
+      case "explain": {
+        const id = (rest[0] ?? "").toUpperCase();
+        const r = rules.rules.get(id);
+        if (!r)
+          throw new UsageError(
+            `unknown rule "${rest[0] ?? ""}". Run \`vouchmcp rules\` to list rules.`,
+          );
+        io.out(explainRule(r));
+        return EXIT.OK;
+      }
+      case "rules": {
+        for (const r of [...rules.rules.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+          io.out(
+            `${r.id}  ${r.severity.padEnd(8)} ${r.confidence.padEnd(6)} ${r.status === "stable" ? "" : `[${r.status}] `}${r.title}\n`,
+          );
+        }
+        return EXIT.OK;
+      }
+      case "report": {
+        if (!rest[0]) throw new UsageError("report needs a JSON report file");
+        const report = JSON.parse(
+          await fs.readFile(path.resolve(io.cwd, rest[0]), "utf8"),
+        ) as Report;
+        if (report.toolName !== "vouchmcp" || !Array.isArray(report.findings))
+          throw new UsageError("not a vouchmcp JSON report");
+        await emit(report);
+        return EXIT.OK;
+      }
+      case "lock":
+        return lockCommand(path.resolve(io.cwd, rest[0] ?? "."), values.lockfile, io);
+      case "verify":
+        return verifyCommand(path.resolve(io.cwd, rest[0] ?? "."), values.lockfile, io, {
+          rules,
+          format,
+          color,
+          threshold,
+        });
+      case "check":
+      case "registry":
+      case "init-ci":
+        throw new UsageError(`"${command}" is planned but not implemented in this version`);
+      default:
+        throw new UsageError(`unknown command "${command}". Run \`vouchmcp --help\`.`);
+    }
+  } catch (err) {
+    const usage =
+      err instanceof UsageError || (err as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
+    const msg = (err as Error).message;
+    io.err(
+      jsonErrors
+        ? JSON.stringify({ error: msg, kind: usage ? "usage" : "failure" }) + "\n"
+        : `vouchmcp: ${msg}\n`,
+    );
+    return usage ? EXIT.USAGE : EXIT.FAILURE;
+  }
+}
+
+/** Every server without tool metadata gets a visible "not checked" note. */
+function addMetadataGaps(input: ScanInput): void {
+  const withTools = new Set(input.toolSets.map((t) => t.server));
+  for (const s of input.servers) {
+    if (s.disabled || withTools.has(s.name)) continue;
+    const already = input.gaps.some((g) => g.subject === s.name);
+    if (!already)
+      input.gaps.push({
+        subject: s.name,
+        reason: "config only: tool descriptions and package contents were not checked",
+      });
+  }
+}
+
+async function readSuppressions(file: string, today: Date): Promise<Suppression[]> {
+  const text = await fs.readFile(file, "utf8").catch(() => undefined);
+  if (text === undefined) return [];
+  try {
+    return parseSuppressions(text, today);
+  } catch (err) {
+    throw new UsageError((err as Error).message);
+  }
+}
+
+async function applyBaseline(report: Report, file: string): Promise<void> {
+  const base = JSON.parse(await fs.readFile(file, "utf8")) as Report;
+  const known = new Set((base.findings ?? []).map((f) => f.id));
+  for (const f of report.findings) {
+    if (known.has(f.id) && !f.suppressed)
+      f.suppressed = { reason: "present in baseline", expires: "baseline" };
+  }
+}
+
+export function explainRule(r: RuleSet["rules"] extends Map<string, infer R> ? R : never): string {
+  const lines = [
+    `${r.id}: ${r.title}`,
+    `Severity: ${r.severity}  Confidence: ${r.confidence}  Status: ${r.status}`,
+    "",
+    "Why it matters:",
+    indent(r.rationale),
+    "",
+    "How to fix:",
+    indent(r.remediation),
+  ];
+  if (r.example) lines.push("", "Example:", indent(r.example));
+  const maps = Object.entries(r.mappings)
+    .filter(([, v]) => v && v.length)
+    .map(([k, v]) => `${k}: ${v!.join(", ")}`);
+  if (r.cwe.length) maps.unshift(`CWE: ${r.cwe.join(", ")}`);
+  if (maps.length) lines.push("", "Mappings:", ...maps.map((m) => `  ${m}`));
+  if (r.references.length)
+    lines.push("", "References:", ...r.references.map((x) => `  - ${x.title}: ${x.url}`));
+  lines.push(
+    "",
+    `Suppress (needs a reason and an expiry date) in ${IGNORE_FILE}:`,
+    `  suppressions:`,
+    `    - rule: ${r.id}`,
+    `      reason: "<why this is acceptable here>"`,
+    `      expires: YYYY-MM-DD`,
+  );
+  return lines.join("\n") + "\n";
+}
+
+function indent(s: string): string {
+  return s
+    .trim()
+    .split("\n")
+    .map((l) => `  ${l}`)
+    .join("\n");
+}

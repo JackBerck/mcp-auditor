@@ -1,0 +1,84 @@
+# CLI
+
+```
+vouchmcp scan [path]            Scan a config file, tools-list JSON, or project folder (default: .)
+vouchmcp discover               List MCP client configs found on this machine
+vouchmcp discover --scan        Discover, then scan everything found
+vouchmcp lock [path]            Write vouchmcp.lock for configs and tool lists under path
+vouchmcp verify [path]          Compare current state with vouchmcp.lock (exit 4 on drift)
+vouchmcp report <report.json>   Convert a saved JSON report to another --format
+vouchmcp explain <RULE_ID>      Show a rule's rationale, fix and references
+vouchmcp rules                  List all rules
+```
+
+Planned and not implemented yet: `check <package-ref>`, `registry`, `init-ci`, `--config`, `--sandbox`. Each one exits 2 with a clear message instead of doing something partial.
+
+## What `scan` reads
+
+- A single file:
+  - any MCP client config (`mcpServers`, `servers`, `mcp.servers`, `projects.*.mcpServers`);
+  - a Claude Code settings file;
+  - a tools list (`{tools: [...]}`, a JSON-RPC `{result: {tools}}`, or a bare array);
+  - a Markdown instruction file.
+- A folder:
+  - `.mcp.json`, `mcp.json`, `mcp_config.json`, `claude_desktop_config.json`, `cline_mcp_settings.json`;
+  - `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`;
+  - `.claude/settings.json`, `.claude/settings.local.json`;
+  - `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `.claude-plugin/*.json`;
+  - Markdown files under `.claude/skills`, `.claude/commands`, `.claude/agents` and `skills/`;
+  - top-level `*tools.json` and `*tools-list.json`.
+
+`scan` never starts a server, installs a package or sends a network request.
+
+## Getting a tools list without running anything new
+
+If a server already runs in your client, save its `tools/list` response as `<server>.tools.json` next to your config. `scan` and `lock` will pick it up. A sandboxed handshake (`--sandbox`) is planned. It will refuse to run when no sandbox is available.
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--format text\|json\|sarif\|markdown` | Output format. SARIF 2.1.0 works with GitHub code scanning. |
+| `-o, --output <file>` | Write the report to a file |
+| `--severity-threshold <level>` | Exit 1 at or above this severity (default `high`) |
+| `--rules <dir>` | Extra rule YAML directory (repeatable) |
+| `--ignore-file <file>` | Suppressions file (default `.vouchmcp-ignore.yml` in the scanned folder) |
+| `--baseline <report.json>` | Hide findings whose IDs appear in an earlier JSON report |
+| `--lockfile <file>` | Lockfile path for `lock` and `verify` |
+| `--experimental` | Show experimental rules (never counted) |
+| `--offline`, `--no-network` | Accepted. Current commands never use the network. |
+| `--no-color` | Plain text. `NO_COLOR` is also honoured. |
+| `--json-errors` | Errors as `{"error","kind"}` JSON on stderr |
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | OK: no counted finding at or above the threshold |
+| 1 | Findings at or above the threshold |
+| 2 | Usage error: bad flag, unknown rule, invalid suppression file, missing lockfile |
+| 3 | Scan failure: nothing could be read |
+| 4 | Drift: `verify` found differences from the lockfile |
+
+## Suppressions
+
+```yaml
+# .vouchmcp-ignore.yml
+suppressions:
+  - rule: VMCP-CFG-001
+    subject: internal-docs          # optional: server or tool subject
+    id: f_0123456789abcdef          # optional: one exact finding
+    reason: "Served from our pinned internal mirror; reviewed in SEC-123"
+    expires: 2027-03-01             # required, at most 366 days ahead
+```
+
+An expired suppression stops suppressing and raises `VMCP-SYS-001` (high), which fails CI until someone renews or removes it.
+
+## Lockfile
+
+`vouchmcp.lock` is deterministic JSON with no timestamps. It contains:
+
+- per server: launch hash (command, args, URL, env and header *names*; values are excluded, so secrets never enter the lockfile) and the package spec;
+- per tool list: a hash per tool, prompt and resource.
+
+The 2026-07-28 cache fields `ttlMs` and `cacheScope`, and `_meta`, are ignored. Commit the lockfile and run `vouchmcp verify` in CI.

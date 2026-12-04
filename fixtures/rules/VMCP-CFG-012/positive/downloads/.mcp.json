@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "node",
+      "args": [
+        "C:\\Users\\bob\\Downloads\\server.js"
+      ]
+    }
+  }
+}

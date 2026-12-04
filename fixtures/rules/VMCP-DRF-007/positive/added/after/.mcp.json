@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example/server@1.2.3"
+      ]
+    },
+    "b": {
+      "command": "uvx",
+      "args": [
+        "x-server==1.0.0"
+      ]
+    }
+  }
+}

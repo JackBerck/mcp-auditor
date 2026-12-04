@@ -1,0 +1,13 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "small",
+      "description": "Returns the current time in ISO 8601.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

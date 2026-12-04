@@ -1,0 +1,173 @@
+# CFG: configuration risk. Detection logic: src/analyzers/cfg.ts
+- id: VMCP-CFG-001
+  title: Package launched without an exact version
+  severity: medium
+  confidence: high
+  rationale: |
+    npx, uvx, pipx run and similar runners download the package each time the client starts the
+    server. Without an exact version, a new release (or a hijacked maintainer account) runs on your
+    machine without any review. This is the most common way a rug pull reaches users.
+  remediation: |
+    Pin an exact version, for example `npx -y @scope/server@1.4.2` or `uvx server==1.4.2`.
+    Run `vouchmcp lock` so CI notices when the version changes.
+  example: '"args": ["-y", "@modelcontextprotocol/server-filesystem", "/projects"]'
+  references:
+    - title: OWASP MCP Top 10, MCP04 Software Supply Chain Attacks
+      url: https://github.com/OWASP/www-project-mcp-top-10
+    - title: MCP security best practices, local MCP server compromise
+      url: https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+  cwe: [CWE-494, CWE-1357]
+  mappings: { owaspMcp: [MCP04], owaspLlm: [LLM03] }
+
+- id: VMCP-CFG-002
+  title: Container image without a pinned tag or digest
+  severity: medium
+  confidence: high
+  rationale: |
+    `docker run image` or `image:latest` pulls whatever the registry serves today. The image can
+    change between runs without any change in your config.
+  remediation: Pin the image by digest (`image@sha256:...`) or at least by an exact version tag.
+  references:
+    - title: OWASP MCP Top 10, MCP04 Software Supply Chain Attacks
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP04], owaspLlm: [LLM03] }
+
+- id: VMCP-CFG-003
+  title: Server launched through a compound shell script
+  severity: medium
+  confidence: medium
+  rationale: |
+    The command is a shell (`sh -c`, `cmd /c`, `powershell -Command`) running a script with pipes,
+    `&&`, `;` or substitutions. Such scripts hide what actually runs and are easy to tamper with.
+    A plain `cmd /c npx ...` wrapper on Windows is not flagged.
+  remediation: Start the server binary directly with `command` and `args`. Move setup steps out of the launch line.
+  references:
+    - title: MCP security best practices, local MCP server compromise
+      url: https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+  cwe: [CWE-78]
+  mappings: { owaspMcp: [MCP05] }
+
+- id: VMCP-CFG-004
+  title: Server given a filesystem root or home directory
+  severity: high
+  confidence: medium
+  rationale: |
+    An argument grants the server `/`, a drive root such as `C:\`, or a whole home directory. Any
+    prompt injection that reaches this server can then read SSH keys, browser profiles and tokens.
+  remediation: Grant only the project folders the server needs. Prefer read-only access where the server supports it.
+  references:
+    - title: OWASP MCP Top 10, MCP02 Privilege Escalation via Scope Creep
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-250, CWE-732]
+  mappings: { owaspMcp: [MCP02], owaspLlm: [LLM06], owaspAgentic: [ASI03] }
+
+- id: VMCP-CFG-005
+  title: Secret in command-line arguments
+  severity: high
+  confidence: high
+  rationale: |
+    Arguments are visible to every local process (`ps`, Task Manager), end up in logs and are often
+    committed with the config file.
+  remediation: Pass the secret through an environment variable reference (for example `${GITHUB_TOKEN}`) or the client's secret input feature. Rotate the exposed secret.
+  references:
+    - title: OWASP MCP Top 10, MCP01 Token Mismanagement & Secret Exposure
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-214, CWE-798]
+  mappings: { owaspMcp: [MCP01], owaspLlm: [LLM02] }
+
+- id: VMCP-CFG-006
+  title: Secret stored as plain text in config env or headers
+  severity: high
+  confidence: high
+  rationale: |
+    A token or key is written literally in the config file. Config files are synced, backed up and
+    committed, and other servers or tools may read them (tool-poisoning attacks target `mcp.json`).
+  remediation: |
+    Use an environment variable reference such as `${API_KEY}` (Claude Code, VS Code `${env:API_KEY}`)
+    or an input prompt (VS Code `${input:...}`). Rotate the exposed secret.
+  references:
+    - title: OWASP MCP Top 10, MCP01 Token Mismanagement & Secret Exposure
+      url: https://github.com/OWASP/www-project-mcp-top-10
+    - title: Claude Code MCP docs, environment variable expansion
+      url: https://code.claude.com/docs/en/mcp
+  cwe: [CWE-798, CWE-312]
+  mappings: { owaspMcp: [MCP01], owaspLlm: [LLM02] }
+
+- id: VMCP-CFG-007
+  title: Container started with host-level access
+  severity: high
+  confidence: high
+  rationale: |
+    `--privileged`, host networking, the host PID namespace, a mounted Docker socket or a mounted host
+    root remove the isolation that is the main reason to run a server in a container.
+  remediation: Drop the flag. Mount only the folders the server needs, read-only where possible.
+  references:
+    - title: OWASP MCP Top 10, MCP02 Privilege Escalation via Scope Creep
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-250]
+  mappings: { owaspMcp: [MCP02] }
+
+- id: VMCP-CFG-008
+  title: Remote server over plain HTTP
+  severity: high
+  confidence: high
+  rationale: Traffic to a non-local server over `http://` can be read and changed in transit, including tokens and tool definitions.
+  remediation: Use the server's `https://` URL. Only `localhost` may use plain HTTP.
+  references:
+    - title: OWASP MCP Top 10, MCP07 Insufficient Authentication & Authorization
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-319]
+  mappings: { owaspMcp: [MCP07] }
+
+- id: VMCP-CFG-010
+  title: Server told to listen on all network interfaces
+  severity: medium
+  confidence: medium
+  rationale: |
+    A local server bound to 0.0.0.0 is reachable from the local network, not only from your client.
+    The MCP spec says local servers should bind to 127.0.0.1.
+  remediation: Bind to `127.0.0.1` (or `localhost`) unless the server must be shared, and then add authentication.
+  references:
+    - title: MCP spec 2026-07-28, Streamable HTTP security warning
+      url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+  cwe: [CWE-1327]
+  mappings: { owaspMcp: [MCP07], mcpSpec: [basic/transports/streamable-http] }
+
+- id: VMCP-CFG-012
+  title: Server started from a temporary or download folder
+  severity: medium
+  confidence: medium
+  rationale: Programs in temp or Downloads folders are often unreviewed, can be replaced by other processes, and are a common malware drop location.
+  remediation: Install the server to a stable location you control and point the config there, or use a pinned package.
+  references:
+    - title: MCP security best practices, local MCP server compromise
+      url: https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+  cwe: [CWE-426]
+  mappings: { owaspMcp: [MCP04] }
+
+- id: VMCP-CFG-013
+  title: Remote script piped into an interpreter
+  severity: critical
+  confidence: high
+  rationale: The launch line downloads code (`curl`, `wget`, `iwr`) and runs it directly. Whoever controls that URL controls your machine at every start.
+  remediation: Download once, review, pin by hash, and run the local copy. Prefer a published, versioned package.
+  references:
+    - title: MCP security best practices, local MCP server compromise
+      url: https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+  cwe: [CWE-494, CWE-78]
+  mappings: { owaspMcp: [MCP04, MCP05] }
+
+- id: VMCP-CFG-014
+  title: Credential in the server URL
+  severity: high
+  confidence: medium
+  rationale: |
+    Tokens in a URL query string or userinfo end up in logs, proxies and browser history. The MCP
+    authorization spec forbids access tokens in the query string.
+  remediation: Send the credential in an `Authorization` header that references an environment variable, or use the server's OAuth flow.
+  references:
+    - title: MCP spec 2026-07-28, Authorization, access token usage
+      url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+  cwe: [CWE-598]
+  mappings: { owaspMcp: [MCP01], mcpSpec: [basic/authorization] }

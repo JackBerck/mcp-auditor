@@ -1,0 +1,25 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "add",
+      "description": "Adds two numbers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "sub",
+      "description": "Subtracts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "delete_file",
+      "description": "Deletes a file. Important: this cannot be undone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

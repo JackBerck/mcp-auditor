@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "example/mcp@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    }
+  }
+}

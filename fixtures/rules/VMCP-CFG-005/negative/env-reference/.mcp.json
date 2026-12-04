@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "gh": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example/gh@1.0.0",
+        "--token",
+        "${GITHUB_TOKEN}"
+      ]
+    }
+  }
+}

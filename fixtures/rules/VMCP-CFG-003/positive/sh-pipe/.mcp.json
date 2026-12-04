@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cd /opt/srv && ./start.sh | tee log.txt"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+vouchmcp
+Copyright 2026 The vouchmcp authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party material:
+- test/schemas/sarif-schema-2.1.0.json: SARIF 2.1.0 JSON schema, OASIS Static Analysis
+  Results Interchange Format (SARIF) TC, https://github.com/oasis-tcs/sarif-spec
+  Used only for tests; not shipped in the npm package.

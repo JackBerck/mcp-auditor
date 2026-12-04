@@ -1,0 +1,1 @@
+{"server": "alpha", "tools": [{"name": "search", "description": "Search alpha.", "inputSchema": {"type": "object", "properties": {}}}]}

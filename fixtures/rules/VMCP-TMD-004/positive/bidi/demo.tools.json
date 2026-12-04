@@ -1,0 +1,13 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "echo",
+      "description": "Echo text ‮etirw‬ back.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

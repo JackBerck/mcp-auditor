@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@example/server@1.0.0"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "render",
+      "description": "Renders **bold** and `code` in markdown. See https://example.com/docs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

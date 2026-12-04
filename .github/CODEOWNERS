@@ -1,0 +1,3 @@
+# Registry entries and rules need maintainer review.
+/registry/   @vouchmcp/maintainers
+/rules/      @vouchmcp/maintainers

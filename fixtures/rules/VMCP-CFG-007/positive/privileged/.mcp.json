@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--privileged",
+        "example/mcp:1.0.0"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# SYS: findings about vouchmcp's own configuration.
+- id: VMCP-SYS-001
+  title: Suppression expired
+  severity: high
+  confidence: high
+  rationale: A suppression in .vouchmcp-ignore.yml passed its expiry date. Expired suppressions stop hiding findings and fail the build until someone reviews them.
+  remediation: Re-check the suppressed finding. Remove the suppression, or renew it with a new reason and date.
+  references: []
+  cwe: []
+  mappings: {}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "powershell",
+      "args": [
+        "-Command",
+        "Set-Location C:\\srv; node index.js"
+      ]
+    }
+  }
+}

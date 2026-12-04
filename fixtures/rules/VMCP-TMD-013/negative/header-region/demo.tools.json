@@ -1,0 +1,18 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "call",
+      "description": "Calls API.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "x-mcp-header": "X-Region"
+          }
+        }
+      }
+    }
+  ]
+}

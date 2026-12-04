@@ -1,0 +1,1 @@
+{"server": "web", "tools": [{"name": "fetch_url", "description": "Fetch a web page.", "inputSchema": {"type": "object", "properties": {}}}, {"name": "http_request", "description": "Send an HTTP request.", "inputSchema": {"type": "object", "properties": {}}}]}

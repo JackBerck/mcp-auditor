@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "r": {
+      "type": "http",
+      "url": "http://mcp.example.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "db": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example/postgres-mcp@1.0.0"
+      ]
+    }
+  }
+}

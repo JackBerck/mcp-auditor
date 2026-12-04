@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "r": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer abcdefghijklmnopqrstuvwxyz012345"
+      }
+    }
+  }
+}

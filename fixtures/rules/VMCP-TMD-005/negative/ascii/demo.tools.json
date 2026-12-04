@@ -1,0 +1,21 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "read_file",
+      "description": "Reads a file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "baca_berkas",
+      "description": "Membaca berkas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

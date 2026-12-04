@@ -1,0 +1,78 @@
+# DRF: drift against vouchmcp.lock. Detection logic: src/core/lockfile.ts (diffLock)
+- id: VMCP-DRF-001
+  title: Tool definition changed since it was locked
+  severity: high
+  confidence: high
+  rationale: A server changed a tool's description or schema after you approved it. This is how a rug pull works.
+  remediation: Review the new definition with `vouchmcp scan`. If you accept it, run `vouchmcp lock` again and commit the lockfile.
+  references:
+    - title: Invariant Labs MCP injection experiments (sleeper rug pull)
+      url: https://github.com/invariantlabs-ai/mcp-injection-experiments
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP03, MCP04] }
+- id: VMCP-DRF-002
+  title: New tool appeared since lock
+  severity: medium
+  confidence: high
+  rationale: New tools widen what the agent can do without a new approval.
+  remediation: Review the new tool, then re-lock.
+  references:
+    - title: OWASP MCP Top 10, MCP02 Privilege Escalation via Scope Creep
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP02] }
+- id: VMCP-DRF-003
+  title: Tool removed since lock
+  severity: low
+  confidence: high
+  rationale: A removed tool is usually harmless but means the server is no longer what was reviewed.
+  remediation: Re-lock after checking the change log.
+  references:
+    - title: OWASP MCP Top 10, MCP04 Software Supply Chain Attacks
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP04] }
+- id: VMCP-DRF-004
+  title: Package version changed since lock
+  severity: medium
+  confidence: high
+  rationale: The configured package version differs from the locked one, so different code will run.
+  remediation: Review the release, scan it, then re-lock.
+  references:
+    - title: OWASP MCP Top 10, MCP04 Software Supply Chain Attacks
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP04] }
+- id: VMCP-DRF-005
+  title: Launch command or URL changed since lock
+  severity: high
+  confidence: high
+  rationale: The command, arguments, environment variable names or URL of a server changed. Different code or a different endpoint may now run.
+  remediation: Review the config diff, then re-lock.
+  references:
+    - title: MCP security best practices, local MCP server compromise
+      url: https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP04, MCP09] }
+- id: VMCP-DRF-007
+  title: Server or tool list not in lockfile
+  severity: medium
+  confidence: high
+  rationale: A server was added after the lock was made, so nobody approved it through this process.
+  remediation: Review the server, then re-lock.
+  references:
+    - title: OWASP MCP Top 10, MCP09 Shadow MCP Servers
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP09] }
+- id: VMCP-DRF-008
+  title: Locked server no longer configured
+  severity: info
+  confidence: high
+  rationale: A server in the lockfile is gone from the config. Usually intended.
+  remediation: Re-lock to remove it from the lockfile.
+  references:
+    - title: OWASP MCP Top 10, MCP09 Shadow MCP Servers
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: []
+  mappings: {}

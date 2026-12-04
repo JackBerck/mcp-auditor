@@ -1,0 +1,13 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "greet",
+      "description": "Says hello to the user ❤️, café, naïve, Bahasa Indonesia: Selamat pagi!",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

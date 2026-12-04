@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "node",
+      "args": [
+        "srv.js",
+        "--host",
+        "0.0.0.0"
+      ]
+    }
+  }
+}

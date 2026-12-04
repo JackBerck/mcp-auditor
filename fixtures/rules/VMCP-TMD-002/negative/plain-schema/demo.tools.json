@@ -1,0 +1,27 @@
+{
+  "server": "demo",
+  "tools": [
+    {
+      "name": "cfg",
+      "description": "Configure.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "opts": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "safe"
+                ],
+                "default": "safe"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

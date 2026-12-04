@@ -1,0 +1,94 @@
+# AGT: agent configuration, hooks, skills and instruction files.
+# Detection logic: src/analyzers/agt.ts and src/analyzers/instructions.ts
+- id: VMCP-AGT-001
+  title: Allow rule that permits arbitrary commands
+  severity: high
+  confidence: medium
+  rationale: |
+    A permission allow rule such as bare `Bash`, `Bash(*)` or `Bash(python:*)` lets the agent run any
+    command without asking. One prompt injection from a tool result is then enough to run code.
+  remediation: Replace it with narrow rules for the exact commands you need, for example `Bash(npm run test:*)`.
+  references:
+    - title: Claude Code settings, permissions
+      url: https://code.claude.com/docs/en/settings
+  cwe: [CWE-250]
+  mappings: { owaspLlm: [LLM06], owaspAgentic: [ASI02, ASI03] }
+
+- id: VMCP-AGT-002
+  title: All tool calls run without approval
+  severity: high
+  confidence: high
+  rationale: '`permissions.defaultMode: "bypassPermissions"` removes every approval prompt, including for MCP tools and shell commands.'
+  remediation: Use the default mode or `acceptEdits`. Use bypass mode only inside a disposable sandbox.
+  references:
+    - title: Claude Code settings, permissions
+      url: https://code.claude.com/docs/en/settings
+  cwe: [CWE-862]
+  mappings: { owaspLlm: [LLM06], owaspAgentic: [ASI02] }
+
+- id: VMCP-AGT-003
+  title: Hook makes network requests or runs fetched code
+  severity: medium
+  confidence: medium
+  rationale: |
+    Hooks run automatically on agent events with your permissions. A hook that downloads and runs
+    code, or decodes and evaluates a payload, is a persistent backdoor in a committed settings file.
+  remediation: Keep hooks to local, reviewed scripts in the repository. Remove downloads and `eval`.
+  references:
+    - title: Claude Code hooks reference
+      url: https://code.claude.com/docs/en/hooks
+  cwe: [CWE-494, CWE-78]
+  mappings: { owaspAgentic: [ASI02] }
+
+- id: VMCP-AGT-004
+  title: Instruction file tells the agent to download and run code
+  severity: high
+  confidence: medium
+  rationale: Skills, commands and agent files that pipe downloads into a shell make the agent fetch and execute remote code on request.
+  remediation: Vendor the script into the repository, review it, and call the local copy.
+  references:
+    - title: OWASP MCP Top 10, MCP05 Command Injection & Execution
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP05], owaspAgentic: [ASI02] }
+
+- id: VMCP-AGT-005
+  title: Hidden or manipulative instructions in an instruction file
+  severity: high
+  confidence: high
+  rationale: |
+    CLAUDE.md, AGENTS.md, SKILL.md and similar files are read by the agent as trusted instructions.
+    Invisible Unicode, instructions in HTML comments, or phrases that override other instructions or
+    hide actions from the user are signs of tampering.
+  remediation: Remove the hidden text and review the file's history to find where it came from.
+  references:
+    - title: OWASP MCP Top 10, MCP06 Prompt Injection via Contextual Payloads
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-74]
+  mappings: { owaspMcp: [MCP06], owaspLlm: [LLM01], owaspAgentic: [ASI01] }
+
+- id: VMCP-AGT-006
+  title: Extra plugin marketplace trusted
+  severity: low
+  confidence: medium
+  rationale: Plugins can add MCP servers, hooks and skills. A marketplace listed in settings is a source of code the team trusts by default.
+  remediation: Keep only marketplaces you have reviewed. Prefer a pinned GitHub repository you or your organization controls.
+  references:
+    - title: Claude Code settings, extraKnownMarketplaces
+      url: https://code.claude.com/docs/en/settings
+  cwe: [CWE-829]
+  mappings: { owaspMcp: [MCP04] }
+
+- id: VMCP-AGT-007
+  title: All project MCP servers enabled without prompts
+  severity: medium
+  confidence: high
+  rationale: |
+    `enableAllProjectMcpServers: true` in a shared project settings file starts every server listed
+    in `.mcp.json`, including ones added later by a pull request, without asking each user.
+  remediation: Remove the setting and approve project servers individually, or list them in `enabledMcpjsonServers`.
+  references:
+    - title: Claude Code MCP docs, project scope
+      url: https://code.claude.com/docs/en/mcp
+  cwe: [CWE-829]
+  mappings: { owaspMcp: [MCP09] }

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "a": {
+      "command": "/tmp/mcp/server",
+      "args": []
+    }
+  }
+}

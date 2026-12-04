@@ -1,0 +1,31 @@
+# FLW: toxic flows across a whole configuration. Detection logic: src/analyzers/flw.ts
+- id: VMCP-FLW-001
+  title: Servers combine into a toxic flow
+  severity: high
+  confidence: low
+  rationale: |
+    One agent session has access to private data, reads untrusted content, and can act externally.
+    Injected text in the untrusted content can then make the agent send private data out. Each server
+    may be fine alone; the combination is the risk ("lethal trifecta").
+  remediation: |
+    Split servers into separate agent profiles or projects, use read-only modes, and keep human approval
+    on for tools that send data out.
+  references:
+    - title: Simon Willison, The lethal trifecta for AI agents
+      url: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+    - title: Invariant Labs, WhatsApp MCP exploit (repository write-up)
+      url: https://github.com/invariantlabs-ai/mcp-injection-experiments
+  cwe: [CWE-441]
+  mappings: { owaspMcp: [MCP10], owaspLlm: [LLM06], owaspAgentic: [ASI01, ASI02] }
+
+- id: VMCP-FLW-002
+  title: One server provides all three legs of a toxic flow
+  severity: high
+  confidence: low
+  rationale: A single server that reads private data, ingests untrusted content and acts externally (for example a mail or issue tracker server) can be turned against you by one malicious message.
+  remediation: Limit the server's scope (read-only token, fewer repositories), and require approval for its write and send tools.
+  references:
+    - title: Simon Willison, The lethal trifecta for AI agents
+      url: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+  cwe: [CWE-441]
+  mappings: { owaspMcp: [MCP10], owaspAgentic: [ASI01, ASI02] }
