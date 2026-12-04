@@ -1,6 +1,7 @@
 name: release
 # Manual only. Builds, tests, packs and writes an SBOM. Publishes to npm only when
-# "publish" is ticked, with npm provenance. Needs the NPM_TOKEN secret (or npm trusted publishing).
+# "publish" is ticked, with npm provenance. Auth: npm trusted publishing (OIDC, no secret),
+# or an NPM_TOKEN secret holding a granular token with "Bypass 2FA" enabled.
 on:
   workflow_dispatch:
     inputs:
@@ -36,11 +37,17 @@ jobs:
           path: |
             vouchmcp-*.tgz
             vouchmcp-sbom.cdx.json
+      # Trusted publishing needs npm >= 11.5.1; Node 22 ships npm 10.
+      - name: Upgrade npm
+        if: inputs.publish
+        run: npm install -g npm@11.21.3 --ignore-scripts
       - name: Publish
         if: inputs.publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          # An empty token would block OIDC trusted publishing; drop it when the secret is unset.
+          if [ -z "$NODE_AUTH_TOKEN" ]; then unset NODE_AUTH_TOKEN; fi
           version=$(node -p "require('./package.json').version")
           tag=latest
           case "$version" in *-*) tag=next;; esac
