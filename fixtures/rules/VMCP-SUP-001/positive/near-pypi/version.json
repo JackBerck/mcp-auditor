@@ -1,0 +1,25 @@
+{
+  "info": {
+    "name": "mcp-server-fetsh",
+    "version": "1.0.0",
+    "license": "MIT",
+    "project_urls": {
+      "Source": "https://github.com/example/demo"
+    },
+    "author": "Example",
+    "yanked": false
+  },
+  "urls": [
+    {
+      "filename": "mcp_server_fetsh-1.0.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/xx/mcp_server_fetsh-1.0.0-py3-none-any.whl",
+      "packagetype": "bdist_wheel",
+      "digests": {
+        "sha256": "ac9cb624ccd934565b1f4ffae2a94b17f91523e4788dd1c202ec7ef388c00989"
+      },
+      "upload_time_iso_8601": "2026-10-01T00:00:00.000000Z",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ]
+}

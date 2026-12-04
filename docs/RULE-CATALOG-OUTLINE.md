@@ -42,7 +42,7 @@ Status: outline. Implemented rules and their full metadata are in `docs/RULES.md
 - VMCP-DRF-003 Tool removed since lock (A)
 - VMCP-DRF-004 Package version or integrity changed (A)
 - VMCP-DRF-005 Launch command line changed (A)
-- VMCP-DRF-006 Same version, different artifact bytes. Moved to M4: needs the package fetcher.
+- VMCP-DRF-006 Same version, different artifact bytes (A). Built in M4, compared against trust-registry reviews.
 - VMCP-DRF-007 Server or tool list not in lockfile (A). Added during M3.
 - VMCP-DRF-008 Locked server no longer configured (info) (A). Added during M3.
 
@@ -53,14 +53,18 @@ Status: outline. Implemented rules and their full metadata are in `docs/RULES.md
 ## SUP: supply chain
 
 - VMCP-SUP-001 Name close to a known package (typosquat) (A)
-- VMCP-SUP-002 Brand impersonation in name or scope
-- VMCP-SUP-003 Package or maintainer very new
+- VMCP-SUP-002 Brand impersonation in name or scope. Not built: needs a curated brand list.
+- VMCP-SUP-003 Package very new (A). Maintainer age is not checked: registries do not expose it.
 - VMCP-SUP-004 Install or postinstall script present (A)
-- VMCP-SUP-005 No provenance or attestation where the ecosystem supports it
+- VMCP-SUP-005 No provenance or attestation where the ecosystem supports it (A)
 - VMCP-SUP-006 Known vulnerability (OSV, offline cache) (A)
-- VMCP-SUP-007 License problem
-- VMCP-SUP-008 Repository link mismatch
-- VMCP-SUP-009 Abandoned project
+- VMCP-SUP-007 License problem. Not built.
+- VMCP-SUP-008 Provenance names a different repository than the package declares (A). Attestation signature not verified.
+- VMCP-SUP-009 Abandoned project (A)
+- VMCP-SUP-010 Downloaded bytes differ from the registry hash or provenance subject (A). Added in M4.
+- VMCP-SUP-011 Version deprecated or yanked (A). Added in M4.
+- VMCP-SUP-012 Registry metadata differs from tarball package.json, "manifest confusion" (A). Added in M4.
+- VMCP-SUP-013 Trust-registry entry revoked (A). Added in M4.
 
 ## SRC: source code (TypeScript/JavaScript and Python)
 

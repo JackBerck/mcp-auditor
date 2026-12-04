@@ -84,6 +84,59 @@ export interface InstructionFile {
   text: string;
 }
 
+export type Ecosystem = "npm" | "pypi";
+
+/** A published package artifact, fetched and unpacked in memory by `check`. Never executed. */
+export interface PackageInfo {
+  ecosystem: Ecosystem;
+  name: string;
+  version: string;
+  /** Canonical ref, e.g. "npm:@scope/name@1.2.3" or "pypi:name==1.2.3". */
+  ref: string;
+  artifact: {
+    url: string;
+    filename: string;
+    /** Registry-declared hash, SRI style: "sha512-<base64>" or "sha256-<base64>". */
+    declared?: string;
+    /** Hash of the bytes we downloaded, same algorithm as `declared`. */
+    actual: string;
+    /** True if `declared` and `actual` match. Undefined when the registry declared none. */
+    matches?: boolean;
+    kind: "npm-tarball" | "wheel" | "sdist";
+  };
+  /** First publish of any version (ISO). */
+  createdAt?: string;
+  /** Publish time of this version (ISO). */
+  publishedAt?: string;
+  /** Newest publish of any version (ISO). */
+  lastPublishAt?: string;
+  maintainers: string[];
+  /** Declared source repository, normalized to https://host/owner/repo when possible. */
+  repository?: string;
+  license?: string;
+  /** Deprecation message (npm) or yank reason (PyPI). */
+  deprecated?: string;
+  yanked?: boolean;
+  /** Commands that run on install, by hook name. */
+  installScripts: Record<string, string>;
+  /** Fields where the registry metadata and the unpacked manifest disagree. */
+  manifestMismatch: string[];
+  provenance?: {
+    /** Source repository the attestation names. Signature is NOT verified by vouchmcp. */
+    sourceRepo?: string;
+    commit?: string;
+    /** False if the attestation subject digest does not match the downloaded bytes. */
+    subjectMatches?: boolean;
+  };
+  /** OSV result from the offline cache; undefined when the cache was not available. */
+  osv?: {
+    syncedAt: string;
+    hits: { id: string; aliases: string[]; summary: string; malicious: boolean }[];
+  };
+  files: { path: string; size: number }[];
+  warnings: string[];
+}
+
 export interface ScanInput {
   /** What the user asked to scan, for the report header. */
   target: string;
@@ -91,6 +144,7 @@ export interface ScanInput {
   toolSets: ToolSet[];
   settings: AgentSettings[];
   instructions: InstructionFile[];
+  packages: PackageInfo[];
   gaps: CoverageGap[];
   errors: string[];
 }
@@ -102,12 +156,15 @@ export function emptyInput(target: string): ScanInput {
     toolSets: [],
     settings: [],
     instructions: [],
+    packages: [],
     gaps: [],
     errors: [],
   };
 }
 
 export interface AnalyzerContext {
+  /** Fixed "now" for age checks, so tests and reports are reproducible. */
+  today: Date;
   rule(id: string): RuleMeta | undefined;
   /** Rule param with a default; analyzers must not crash on missing params. */
   param<T>(ruleId: string, key: string, fallback: T): T;

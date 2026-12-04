@@ -1,0 +1,7 @@
+{
+  "ref": "npm:mcp-remotee@1.0.0",
+  "responses": {
+    "https://registry.npmjs.org/mcp-remotee": "packument.json",
+    "https://registry.npmjs.org/mcp-remotee/-/mcp-remotee-1.0.0.tgz": "artifact.tgz"
+  }
+}

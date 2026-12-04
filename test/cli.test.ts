@@ -2,10 +2,14 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { main } from "../src/cli/main.js";
-import { FIXTURES, TODAY } from "./helpers.js";
+import type { Report } from "../src/core/types.js";
+import { validateEntry } from "../src/registry/registry.js";
+import type { Fetcher } from "../src/sources/http.js";
+import { FIXTURES, TODAY, fixtureFetcher } from "./helpers.js";
 
-async function run(args: string[], cwd = process.cwd()) {
+async function run(args: string[], cwd = process.cwd(), fetcher?: Fetcher) {
   let out = "";
   let err = "";
   const code = await main(args, {
@@ -13,6 +17,7 @@ async function run(args: string[], cwd = process.cwd()) {
     err: (s) => (err += s),
     cwd,
     today: TODAY,
+    fetcher,
   });
   return { code, out, err };
 }
@@ -121,5 +126,90 @@ describe("cli", () => {
   it("reports what it could not check", async () => {
     const r = await run(["scan", fx("VMCP-CFG-001", "negative", "pinned")]);
     expect(r.out).toContain("Not checked:");
+  });
+});
+
+describe("cli: check, osv, registry", () => {
+  const caseDir = fx("VMCP-SUP-004", "positive", "postinstall");
+  const spec = JSON.parse(readFileSync(path.join(caseDir, "check.json"), "utf8")) as {
+    ref: string;
+    responses: Record<string, string>;
+  };
+  const fetcher = fixtureFetcher(caseDir, spec.responses);
+  const emptyDir = () => fs.mkdtemp(path.join(os.tmpdir(), "vmcp-empty-"));
+
+  it("check downloads through the fetcher and reports gaps", async () => {
+    const cache = await emptyDir();
+    const r = await run(
+      [
+        "check",
+        spec.ref,
+        "--cache-dir",
+        cache,
+        "--registry-dir",
+        await emptyDir(),
+        "--format",
+        "json",
+      ],
+      process.cwd(),
+      fetcher,
+    );
+    expect(r.err).toBe("");
+    const rep = JSON.parse(r.out) as Report;
+    expect(rep.findings.map((f) => f.ruleId)).toContain("VMCP-SUP-004");
+    expect(rep.gaps.map((g) => g.reason).join("\n")).toMatch(/osv sync npm[\s\S]*was not run/);
+    expect(r.code).toBe(0);
+  });
+  it("check refuses --offline before any request", async () => {
+    let called = false;
+    const r = await run(["check", spec.ref, "--offline"], process.cwd(), async () => {
+      called = true;
+      return Buffer.alloc(0);
+    });
+    expect(r.code).toBe(2);
+    expect(called).toBe(false);
+  });
+  it("check rejects ranges and github refs as usage errors", async () => {
+    expect((await run(["check", "npm:x@^1.0.0"], process.cwd(), fetcher)).code).toBe(2);
+    expect((await run(["check", "github:o/r@abc"], process.cwd(), fetcher)).code).toBe(2);
+    expect((await run(["scan", "npm:x@1.0.0"])).code).toBe(2);
+  });
+  it("check fails with exit 3 when the registry is unreachable", async () => {
+    const r = await run(["check", "npm:not-served@1.0.0"], process.cwd(), fetcher);
+    expect(r.code).toBe(3);
+    expect(r.err).toContain("HTTP 404");
+  });
+  it("osv status on an empty cache", async () => {
+    const r = await run(["osv", "status", "--cache-dir", await emptyDir()]);
+    expect(r.out).toBe("npm: not synced\npypi: not synced\n");
+  });
+  it("registry validate flags a bad entry; list is empty for an empty dir", async () => {
+    const dir = await emptyDir();
+    await fs.mkdir(path.join(dir, "npm"), { recursive: true });
+    await fs.writeFile(path.join(dir, "npm", "x.json"), JSON.stringify({ schemaVersion: 1 }));
+    const v = await run(["registry", "validate", dir]);
+    expect(v.code).toBe(1);
+    expect(v.out).toContain("npm/x.json: ecosystem must be");
+    const l = await run(["registry", "list", "--registry-dir", await emptyDir()]);
+    expect(l.out).toContain("no entries yet");
+  });
+  it("registry submit prints a template that fails validation until completed", async () => {
+    const r = await run(
+      [
+        "registry",
+        "submit",
+        spec.ref,
+        "--cache-dir",
+        await emptyDir(),
+        "--registry-dir",
+        await emptyDir(),
+      ],
+      process.cwd(),
+      fetcher,
+    );
+    expect(r.code).toBe(0);
+    const entry = JSON.parse(r.out) as { reviews: { artifact: { integrity: string } }[] };
+    expect(entry.reviews[0]?.artifact.integrity).toMatch(/^sha512-/);
+    expect(validateEntry(entry).join("\n")).toContain("TODO placeholder");
   });
 });

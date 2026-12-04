@@ -1,0 +1,8 @@
+{
+  "ref": "pypi:mcp-server-fetsh==1.0.0",
+  "responses": {
+    "https://pypi.org/pypi/mcp-server-fetsh/json": "project.json",
+    "https://pypi.org/pypi/mcp-server-fetsh/1.0.0/json": "version.json",
+    "https://files.pythonhosted.org/packages/xx/mcp_server_fetsh-1.0.0-py3-none-any.whl": "artifact.bin"
+  }
+}

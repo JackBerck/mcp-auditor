@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "demo-mcp-pkg",
+    "version": "1.0.0",
+    "license": "MIT",
+    "project_urls": {
+      "Source": "https://github.com/example/demo"
+    },
+    "author": "Example",
+    "yanked": false
+  },
+  "releases": {
+    "0.1.0": [
+      {
+        "filename": "demo_mcp_pkg-1.0.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/xx/demo_mcp_pkg-1.0.0-py3-none-any.whl",
+        "packagetype": "bdist_wheel",
+        "digests": {
+          "sha256": "2078b2d22cb376a8c1a16c5f7a347c3deec741bdd3cd2194e6aa98350cb483ec"
+        },
+        "upload_time_iso_8601": "2024-01-01T00:00:00.000000Z",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ],
+    "1.0.0": [
+      {
+        "filename": "demo_mcp_pkg-1.0.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/xx/demo_mcp_pkg-1.0.0-py3-none-any.whl",
+        "packagetype": "bdist_wheel",
+        "digests": {
+          "sha256": "2078b2d22cb376a8c1a16c5f7a347c3deec741bdd3cd2194e6aa98350cb483ec"
+        },
+        "upload_time_iso_8601": "2026-10-01T00:00:00.000000Z",
+        "yanked": false,
+        "yanked_reason": null
+      }
+    ]
+  }
+}

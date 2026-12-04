@@ -49,3 +49,32 @@
 - Decision: The launch hash covers command, args, URL, and env and header *names* only. The tool hash ignores `ttlMs`, `cacheScope` (spec 2026-07-28) and `_meta`. No timestamps, so the file is byte-stable.
 - Why: Secret values must never land in a committed file. Cache hints change without the tool changing.
 - Consequences: Rotating a secret value is not drift. Changing an env var's name is.
+
+## ADR-0009: Package artifacts are unpacked in memory, never on disk
+
+- Decision: `check` downloads the tarball or wheel into memory, verifies its hash, and parses it with in-repo tar and zip readers (`src/sources/archive.ts`). Limits: 50 MB download, 200 MB unpacked, 20 000 entries, 2 MB kept per file, compression ratio 200 per zip entry. Absolute paths, `..`, drive letters and links are skipped with a warning.
+- Why: Writing hostile archives to disk is where path traversal and symlink attacks land. No extraction means no extraction bugs. In-repo readers also avoid a dependency.
+- Alternatives: `tar` or `adm-zip` packages. Rejected: an extra runtime dependency, and they extract to disk by design.
+- Consequences: Zip64 is supported only for the OSV dumps' large entry counts; wheels over 4 GB are out of scope.
+
+## ADR-0010: Offline OSV dump instead of the OSV API
+
+- Decision: `osv sync <ecosystem>` downloads the public all.zip dump once and builds a sharded index. Lookups are local.
+- Why: Package names a user checks never leave the machine. Works offline and in CI caches. The OSV API host was also blocked in the build environment, so an API path could not be tested.
+- Consequences: About 220 MB for npm, 40 MB for PyPI. Data can be stale; `check` warns after 7 days. Ranges it cannot compare are reported as a gap, not as "not affected".
+
+## ADR-0011: Provenance is read, not cryptographically verified
+
+- Decision: vouchmcp decodes npm SLSA provenance and PyPI PEP 740 attestations. It compares the subject digest with the downloaded bytes and the source repository with the declared one. It does not verify Sigstore signatures or certificate chains.
+- Why: Correct Sigstore verification needs trust roots and a crypto stack. `npm audit signatures` and PEP 740 verifiers already do this.
+- Consequences: Each report says the signature was not verified. SUP-008 confidence is medium.
+
+## ADR-0012: Registry validator in code, schema for contributors
+
+- Decision: `registry/schema/entry.schema.json` documents the format and drives editor support. `src/registry/registry.ts` validates at runtime without a JSON Schema library. `test/registry.test.ts` checks that both reject the same mutations. Cross-field rules (id equals path, expiry window, two reviewers for community-reviewed, no TODO) live only in code.
+- Why: Keeps the single runtime dependency (ADR-0004).
+
+## ADR-0013: How the registry may change a verdict
+
+- Decision: Only `REVIEW` to `OK-WITH-NOTES`. It needs an exact version and hash match, an active and unexpired entry that is not `unreviewed`, and every rule that caused REVIEW listed in the review's `toolRun.findings`. Never touches `BLOCK`, never removes findings, never changes the exit code.
+- Why: The brief requires that a registry entry never suppresses a finding. Requiring acknowledged rule IDs means a new problem found after the review still shows as REVIEW.

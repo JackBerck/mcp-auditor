@@ -10,10 +10,13 @@ export function toMarkdown(report: Report): string {
   out.push(`- Target: \`${esc(report.target)}\``);
   out.push(`- Tool version: ${report.toolVersion}`);
   out.push(`- Rules version: ${report.rulesVersion}`);
-  out.push(
-    `- Verdict: **${report.verdict}**, grade ${report.grade} (score ${report.score}/100)`,
-    "",
-  );
+  out.push(`- Verdict: **${report.verdict}**, grade ${report.grade} (score ${report.score}/100)`);
+  if (report.registry) {
+    const r = report.registry;
+    out.push(`- Trust registry: ${esc(r.id)} (${r.tier}, ${r.status}). ${esc(r.note)}`);
+    if (r.verdictChange) out.push(`- Verdict changed by the registry: ${r.verdictChange}`);
+  }
+  out.push("");
   const active = report.findings.filter((f) => !f.suppressed);
   if (active.length) {
     out.push("| Severity | Confidence | Rule | Subject | Message |", "|---|---|---|---|---|");

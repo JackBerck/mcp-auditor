@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { ANALYZERS } from "../analyzers/index.js";
 import { runEngine } from "../core/engine.js";
-import type { ScanInput } from "../core/model.js";
+import type { Analyzer, ScanInput } from "../core/model.js";
 import { loadRules, defaultRulesDir, type RuleSet } from "../core/rules.js";
 import { exceedsThreshold } from "../core/scoring.js";
 import { IGNORE_FILE, parseSuppressions, type Suppression } from "../core/suppress.js";
@@ -12,6 +12,11 @@ import { currentEnv, findExisting, loadDiscovered } from "../discovery/discover.
 import { renderReport, type Format } from "../reporters/index.js";
 import { loadPath } from "../sources/local.js";
 import { TOOL_VERSION } from "../version.js";
+import { loadRegistry, defaultRegistryDir } from "../registry/registry.js";
+import { httpGet, offlineFetcher, type Fetcher } from "../sources/http.js";
+import { defaultCacheDir } from "../sources/osv.js";
+import { RefError } from "../sources/packages.js";
+import { osvStatus, osvSync, prepareCheck, submitTemplate, verifyRegistryOnline } from "./check.js";
 import { lockCommand, verifyCommand } from "./lock.js";
 
 export const EXIT = { OK: 0, FINDINGS: 1, USAGE: 2, FAILURE: 3, DRIFT: 4 } as const;
@@ -23,6 +28,8 @@ export interface IO {
   /** Fixed "today" for tests. */
   today?: Date;
   isTTY?: boolean;
+  /** Network access for check/osv/registry. Tests pass a fake. */
+  fetcher?: Fetcher;
 }
 
 export class UsageError extends Error {}
@@ -32,6 +39,14 @@ Audit MCP servers and agent configs before you trust them. Reads files; runs not
 
 Usage:
   vouchmcp scan [path]            Scan a config file, tools-list JSON, or project folder (default: .)
+  vouchmcp check <package-ref>    Download a package (no install), verify it, check it. Uses the network.
+                                  Refs: npm:<name>@<version>, pypi:<name>==<version>
+  vouchmcp osv sync <npm|pypi>    Download the public OSV dump for offline vulnerability checks
+  vouchmcp osv status             Show offline OSV data
+  vouchmcp registry list          List trust-registry entries
+  vouchmcp registry show <id>     Show one entry, e.g. npm/@scope/name
+  vouchmcp registry validate [dir] [--online]   Validate entries (--online re-downloads and compares hashes)
+  vouchmcp registry submit <ref>  Print a pre-filled entry for reviewers to complete
   vouchmcp discover               List MCP client configs found on this machine
   vouchmcp discover --scan        Discover, then scan everything found
   vouchmcp lock [path]            Write vouchmcp.lock for configs and tool lists under path
@@ -49,7 +64,8 @@ Options:
   --baseline <report.json>              Hide findings already present in an earlier JSON report
   --lockfile <file>                     Lockfile path for lock/verify (default: vouchmcp.lock)
   --experimental                        Show experimental rules (never affect the verdict)
-  --offline, --no-network               Never use the network (current commands never do)
+  --offline, --no-network               Never use the network (check, osv sync and --online need it)
+  --cache-dir <dir>                     Offline data folder (default: per-user cache folder)
   --no-color                            Plain text output
   --json-errors                         Print errors as JSON on stderr
   -h, --help, -v, --version
@@ -80,6 +96,9 @@ export async function main(argv: string[], io: IO): Promise<number> {
         "no-color": { type: "boolean" },
         "json-errors": { type: "boolean" },
         scan: { type: "boolean" },
+        online: { type: "boolean" },
+        "cache-dir": { type: "string" },
+        "registry-dir": { type: "string" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -119,7 +138,23 @@ export async function main(argv: string[], io: IO): Promise<number> {
       else io.out(text);
     };
 
-    const scanInput = async (input: ScanInput, scanDir: string): Promise<number> => {
+    const offline = values.offline === true || values["no-network"] === true;
+    const fetcher = offline ? offlineFetcher : (io.fetcher ?? httpGet);
+    const cacheDir = values["cache-dir"]
+      ? path.resolve(io.cwd, values["cache-dir"])
+      : defaultCacheDir();
+    const registryDir = values["registry-dir"]
+      ? path.resolve(io.cwd, values["registry-dir"])
+      : defaultRegistryDir();
+    const needNetwork = (what: string) => {
+      if (offline) throw new UsageError(`${what} needs the network, but --offline was given`);
+    };
+
+    const scanInput = async (
+      input: ScanInput,
+      scanDir: string,
+      extra?: { analyzers: Analyzer[]; post: (r: Report) => void },
+    ): Promise<number> => {
       addMetadataGaps(input);
       const today = io.today ?? new Date();
       const suppressions = await readSuppressions(
@@ -130,12 +165,13 @@ export async function main(argv: string[], io: IO): Promise<number> {
       );
       const report = await runEngine(input, {
         rules,
-        analyzers: ANALYZERS,
+        analyzers: [...ANALYZERS, ...(extra?.analyzers ?? [])],
         suppressions,
         today,
         includeExperimental: values.experimental === true,
       });
       if (values.baseline) await applyBaseline(report, path.resolve(io.cwd, values.baseline));
+      extra?.post(report);
       await emit(report);
       if (
         report.errors.length &&
@@ -143,7 +179,8 @@ export async function main(argv: string[], io: IO): Promise<number> {
         !input.servers.length &&
         !input.toolSets.length &&
         !input.settings.length &&
-        !input.instructions.length
+        !input.instructions.length &&
+        !input.packages.length
       ) {
         return EXIT.FAILURE;
       }
@@ -153,12 +190,10 @@ export async function main(argv: string[], io: IO): Promise<number> {
     switch (command) {
       case "scan": {
         const target = path.resolve(io.cwd, rest[0] ?? ".");
+        if (/^(npm|pypi|github):/.test(rest[0] ?? ""))
+          throw new UsageError("for package references use `vouchmcp check <ref>`");
         const stat = await fs.stat(target).catch(() => undefined);
         if (!stat) throw new UsageError(`path not found: ${rest[0] ?? "."}`);
-        if (/^(npm|pypi|github):/.test(rest[0] ?? ""))
-          throw new UsageError(
-            "package references are supported by `vouchmcp check` (not yet implemented)",
-          );
         const input = await loadPath(target);
         input.target = rest[0] ?? ".";
         return scanInput(input, stat.isDirectory() ? target : path.dirname(target));
@@ -219,8 +254,46 @@ export async function main(argv: string[], io: IO): Promise<number> {
           color,
           threshold,
         });
-      case "check":
+      case "check": {
+        if (!rest[0]) throw new UsageError("check needs a package ref, e.g. npm:name@1.2.3");
+        if (rest[0].startsWith("github:"))
+          throw new UsageError("github: refs are not supported yet; use npm: or pypi:");
+        needNetwork("check");
+        const today = io.today ?? new Date();
+        const prep = await prepareCheck(rest[0], { fetcher, cacheDir, registryDir, today });
+        return scanInput(prep.input, io.cwd, { analyzers: [prep.extra], post: prep.post });
+      }
+      case "osv": {
+        const today = io.today ?? new Date();
+        if (rest[0] === "status") {
+          await osvStatus(cacheDir, io.out);
+          return EXIT.OK;
+        }
+        if (rest[0] !== "sync")
+          throw new UsageError("usage: vouchmcp osv sync <npm|pypi> | osv status");
+        needNetwork("osv sync");
+        await osvSync(rest[1], { fetcher, cacheDir, registryDir, today }, io.out);
+        return EXIT.OK;
+      }
       case "registry":
+        return registryCommand(rest, {
+          dir: rest[0] === "validate" && rest[1] ? path.resolve(io.cwd, rest[1]) : registryDir,
+          online: values.online === true,
+          needNetwork,
+          fetcher,
+          io,
+          format,
+          scanRef: async (ref: string) => {
+            const today = io.today ?? new Date();
+            const prep = await prepareCheck(ref, { fetcher, cacheDir, registryDir, today });
+            const report = await runEngine(prep.input, {
+              rules,
+              analyzers: [...ANALYZERS, prep.extra],
+              today,
+            });
+            return submitTemplate(prep.pkg, report, today);
+          },
+        });
       case "init-ci":
         throw new UsageError(`"${command}" is planned but not implemented in this version`);
       default:
@@ -228,7 +301,9 @@ export async function main(argv: string[], io: IO): Promise<number> {
     }
   } catch (err) {
     const usage =
-      err instanceof UsageError || (err as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
+      err instanceof UsageError ||
+      err instanceof RefError ||
+      (err as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
     const msg = (err as Error).message;
     io.err(
       jsonErrors
@@ -236,6 +311,64 @@ export async function main(argv: string[], io: IO): Promise<number> {
         : `vouchmcp: ${msg}\n`,
     );
     return usage ? EXIT.USAGE : EXIT.FAILURE;
+  }
+}
+
+interface RegistryOpts {
+  dir: string;
+  online: boolean;
+  needNetwork: (what: string) => void;
+  fetcher: Fetcher;
+  io: IO;
+  format: Format;
+  scanRef: (ref: string) => Promise<string>;
+}
+
+async function registryCommand(rest: string[], o: RegistryOpts): Promise<number> {
+  const [sub, arg] = rest;
+  const { io } = o;
+  if (sub === "submit") {
+    if (!arg) throw new UsageError("registry submit needs a package ref");
+    o.needNetwork("registry submit");
+    io.out(await o.scanRef(arg));
+    return EXIT.OK;
+  }
+  const reg = await loadRegistry(o.dir);
+  switch (sub) {
+    case "list":
+      if (o.format === "json") io.out(JSON.stringify(reg.entries, null, 2) + "\n");
+      else if (!reg.entries.length) io.out("The registry has no entries yet.\n");
+      else
+        for (const e of reg.entries) {
+          const versions = e.reviews.map((r) => `${r.version} (until ${r.expires})`).join(", ");
+          io.out(`${e.id.padEnd(50)} ${e.tier.padEnd(19)} ${e.status.padEnd(10)} ${versions}\n`);
+        }
+      return reg.errors.length ? EXIT.FAILURE : EXIT.OK;
+    case "show": {
+      const e = reg.entries.find((x) => x.id === arg);
+      if (!e) throw new UsageError(`no registry entry "${arg ?? ""}"`);
+      io.out(JSON.stringify(e, null, 2) + "\n");
+      return EXIT.OK;
+    }
+    case "validate": {
+      for (const bad of reg.errors) {
+        for (const p of bad.problems) io.out(`${bad.file}: ${p}\n`);
+      }
+      let problems: string[] = [];
+      if (o.online) {
+        o.needNetwork("registry validate --online");
+        problems = await verifyRegistryOnline(reg.entries, o.fetcher);
+        for (const p of problems) io.out(`online: ${p}\n`);
+      }
+      const ok = !reg.errors.length && !problems.length;
+      io.out(
+        `${reg.entries.length} valid entr${reg.entries.length === 1 ? "y" : "ies"}, ` +
+          `${reg.errors.length} invalid${o.online ? `, ${problems.length} online problem(s)` : ""}\n`,
+      );
+      return ok ? EXIT.OK : EXIT.FINDINGS;
+    }
+    default:
+      throw new UsageError("usage: vouchmcp registry <list|show|validate|submit>");
   }
 }
 

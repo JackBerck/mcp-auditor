@@ -76,3 +76,14 @@
       url: https://github.com/OWASP/www-project-mcp-top-10
   cwe: []
   mappings: {}
+- id: VMCP-DRF-006
+  title: Same version, different artifact bytes
+  severity: high
+  confidence: high
+  rationale: The registry or a trust-registry review recorded one hash for this exact version, but the bytes now differ. A published version should never change.
+  remediation: Do not install. Compare with a fresh download from a clean network and report it to the registry and the maintainer.
+  references:
+    - title: OWASP MCP Top 10, MCP04 Software Supply Chain Attacks
+      url: https://github.com/OWASP/www-project-mcp-top-10
+  cwe: [CWE-494]
+  mappings: { owaspMcp: [MCP04] }

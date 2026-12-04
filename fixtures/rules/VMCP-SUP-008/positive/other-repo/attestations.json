@@ -1,0 +1,14 @@
+{
+  "attestations": [
+    {
+      "predicateType": "https://slsa.dev/provenance/v1",
+      "bundle": {
+        "dsseEnvelope": {
+          "payload": "eyJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwgInN1YmplY3QiOiBbeyJuYW1lIjogInBrZzpucG0vZGVtby1tY3AtcGtnQDEuMC4wIiwgImRpZ2VzdCI6IHsic2hhNTEyIjogImI0MWI4NmNlZmU4ZWU3MTc5ZDQ0MTNkN2E2MGNiMGNkMDdhYjAwNTRiMWYzMzE5YzdmMTBkZjE2NTc5NDM0YmM4ZjE2ZGJmMDI5ZjkwY2ZmZjY2MDM4ZWVhNjgxMTAzYWIzZWNkYzc0ODQyNzUwNGE4MzkyNWMyZThlOTVjNDE4In19XSwgInByZWRpY2F0ZVR5cGUiOiAiaHR0cHM6Ly9zbHNhLmRldi9wcm92ZW5hbmNlL3YxIiwgInByZWRpY2F0ZSI6IHsiYnVpbGREZWZpbml0aW9uIjogeyJleHRlcm5hbFBhcmFtZXRlcnMiOiB7IndvcmtmbG93IjogeyJyZWYiOiAicmVmcy90YWdzL3YxLjAuMCIsICJyZXBvc2l0b3J5IjogImh0dHBzOi8vZ2l0aHViLmNvbS9zb21lb25lLWVsc2UvZm9yayIsICJwYXRoIjogIi5naXRodWIvd29ya2Zsb3dzL3JlbGVhc2UueW1sIn19LCAicmVzb2x2ZWREZXBlbmRlbmNpZXMiOiBbeyJ1cmkiOiAiZ2l0K2h0dHBzOi8vZ2l0aHViLmNvbS9zb21lb25lLWVsc2UvZm9ya0ByZWZzL3RhZ3MvdjEuMC4wIiwgImRpZ2VzdCI6IHsiZ2l0Q29tbWl0IjogIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAifX1dfX19",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": []
+        }
+      }
+    }
+  ]
+}

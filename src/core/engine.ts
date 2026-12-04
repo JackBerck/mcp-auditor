@@ -39,8 +39,9 @@ export function compareFindings(a: Finding, b: Finding): number {
   );
 }
 
-export function makeContext(rules: RuleSet): AnalyzerContext {
+export function makeContext(rules: RuleSet, today = new Date()): AnalyzerContext {
   return {
+    today,
     rule: (id) => rules.rules.get(id),
     param<T>(ruleId: string, key: string, fallback: T): T {
       const v = rules.rules.get(ruleId)?.params?.[key];
@@ -65,8 +66,8 @@ function toFinding(raw: RawFinding, rules: RuleSet): Finding | undefined {
 }
 
 export async function runEngine(input: ScanInput, opts: EngineOptions): Promise<Report> {
-  const ctx = makeContext(opts.rules);
   const today = opts.today ?? new Date();
+  const ctx = makeContext(opts.rules, today);
   const errors = [...input.errors];
   const raw: RawFinding[] = [];
   for (const analyzer of opts.analyzers) {

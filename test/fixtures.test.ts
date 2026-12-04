@@ -2,7 +2,7 @@ import { readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadRules } from "../src/core/rules.js";
-import { FIXTURES, drift, scan } from "./helpers.js";
+import { FIXTURES, checkCase, drift, scan } from "./helpers.js";
 
 const ruleSet = await loadRules();
 const ids = [...ruleSet.rules.keys()].filter((id) => !id.startsWith("VMCP-SYS")).sort();
@@ -23,7 +23,11 @@ describe("fixtures", () => {
       for (const name of dirs(path.join(FIXTURES, "rules", id, kind))) {
         it(`${id} ${kind} ${name}`, async () => {
           const dir = path.join(FIXTURES, "rules", id, kind, name);
-          const report = id.startsWith("VMCP-DRF") ? await drift(dir) : await scan(dir);
+          const report = existsSync(path.join(dir, "check.json"))
+            ? await checkCase(dir)
+            : id.startsWith("VMCP-DRF")
+              ? await drift(dir)
+              : await scan(dir);
           const hits = report.findings.filter((f) => f.ruleId === id);
           if (kind === "positive")
             expect(

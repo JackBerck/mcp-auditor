@@ -1,0 +1,8 @@
+{
+  "ref": "pypi:demo-mcp-pkg==1.0.0",
+  "responses": {
+    "https://pypi.org/pypi/demo-mcp-pkg/json": "project.json",
+    "https://pypi.org/pypi/demo-mcp-pkg/1.0.0/json": "version.json",
+    "https://files.pythonhosted.org/packages/xx/demo_mcp_pkg-1.0.0.tar.gz": "artifact.bin"
+  }
+}

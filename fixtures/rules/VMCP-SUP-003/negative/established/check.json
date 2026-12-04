@@ -1,0 +1,7 @@
+{
+  "ref": "npm:demo-mcp-pkg@1.0.0",
+  "responses": {
+    "https://registry.npmjs.org/demo-mcp-pkg": "packument.json",
+    "https://registry.npmjs.org/demo-mcp-pkg/-/demo-mcp-pkg-1.0.0.tgz": "artifact.tgz"
+  }
+}

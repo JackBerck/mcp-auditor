@@ -172,6 +172,146 @@ drf("VMCP-DRF-007", "negative", "same", mcp({"a": PIN}), mcp({"a": PIN}))
 drf("VMCP-DRF-008", "positive", "gone", mcp({"a": PIN, "b": PIN}), mcp({"a": PIN}))
 drf("VMCP-DRF-008", "negative", "same", mcp({"a": PIN}), mcp({"a": PIN}))
 
+
+# ---------------- SUP / DRF-006 (package checks; harness serves "responses" from a fake registry) ----------------
+import base64, gzip, hashlib, io, tarfile, zipfile
+
+REG = "https://registry.npmjs.org"
+PYPI = "https://pypi.org"
+SHA512_OTHER = "sha512-" + base64.b64encode(hashlib.sha512(b"other bytes").digest()).decode()
+
+def tgz(files, root="package"):
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tf:
+        for rel, content in sorted(files.items()):
+            data = content.encode() if isinstance(content, str) else content
+            ti = tarfile.TarInfo(f"{root}/{rel}"); ti.size = len(data); ti.mtime = 0; ti.mode = 0o644
+            tf.addfile(ti, io.BytesIO(data))
+    out = io.BytesIO()
+    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz: gz.write(raw.getvalue())
+    return out.getvalue()
+
+def wheel(files):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for rel, content in sorted(files.items()):
+            zi = zipfile.ZipInfo(rel, date_time=(1980, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(zi, content)
+    return out.getvalue()
+
+def sri512(b): return "sha512-" + base64.b64encode(hashlib.sha512(b).digest()).decode()
+
+def entry(eco, name, integrity, filename, version="1.0.0", status="active", **extra):
+    e = {"schemaVersion": 1, "id": f"{eco}/{name}", "ecosystem": eco, "package": name,
+         "repository": "https://github.com/example/demo",
+         "publisher": {"name": "Example Org", "verification": [{"method": "repository-org", "detail": "Synthetic fixture", "evidence": "https://github.com/example"}]},
+         "tier": "vendor-verified", "status": status,
+         "reviews": [{"version": version, "artifact": {"filename": filename, "integrity": integrity},
+                      "toolDefinitionHash": None, "toolDefinitionNote": "Synthetic fixture: no tool run",
+                      "reviewedAt": "2026-11-01", "expires": "2027-04-30", "reviewers": ["reviewer-a"],
+                      "toolRun": {"tool": "vouchmcp", "toolVersion": "0.0.0", "rulesVersion": "2026.12.0", "verdict": "OK-WITH-NOTES", "findings": ["VMCP-SUP-005"]},
+                      "evidence": [{"title": "Synthetic fixture", "url": "https://example.com/review"}], "caveats": []}]}
+    e.update(extra)
+    return e
+
+def npm_case(rule, kind, cname, name="demo-mcp-pkg", version="1.0.0", meta=None, inner=None, files=None,
+             created="2024-01-01T00:00:00.000Z", published="2026-10-01T00:00:00.000Z", repo="https://github.com/example/demo",
+             attest_repo=None, attest_bytes=None, osv=None, registry=None, tamper=False):
+    base = {"name": name, "version": version, "license": "MIT", "scripts": {"build": "tsc"}, "dependencies": {},
+            "repository": {"type": "git", "url": f"git+{repo}.git"}}
+    reg_meta = {**base, **(meta or {})}
+    pkg_json = {**base, **(meta or {}), **(inner or {})}
+    content = {"package.json": json.dumps(pkg_json, indent=2), "index.js": "export {};\n", **(files or {})}
+    blob = tgz(content)
+    short = name.split("/")[-1]
+    tar_url = f"{REG}/{name}/-/{short}-{version}.tgz"
+    dist = {"tarball": tar_url, "integrity": SHA512_OTHER if tamper else sri512(blob)}
+    responses = {f"{REG}/{name.replace('/', '%2f')}": "packument.json", tar_url: "artifact.tgz"}
+    out = {}
+    if attest_repo:
+        att_url = f"{REG}/-/npm/v1/attestations/{name.replace('/', '%2f')}@{version}"
+        dist["attestations"] = {"url": att_url, "provenance": {"predicateType": "https://slsa.dev/provenance/v1"}}
+        digest = hashlib.sha512(attest_bytes if attest_bytes is not None else blob).hexdigest()
+        stmt = {"_type": "https://in-toto.io/Statement/v1", "subject": [{"name": f"pkg:npm/{name}@{version}", "digest": {"sha512": digest}}],
+                "predicateType": "https://slsa.dev/provenance/v1",
+                "predicate": {"buildDefinition": {"externalParameters": {"workflow": {"ref": "refs/tags/v1.0.0", "repository": attest_repo, "path": ".github/workflows/release.yml"}},
+                                                  "resolvedDependencies": [{"uri": f"git+{attest_repo}@refs/tags/v1.0.0", "digest": {"gitCommit": "0" * 40}}]}}}
+        payload = base64.b64encode(json.dumps(stmt).encode()).decode()
+        out["attestations.json"] = json.dumps({"attestations": [{"predicateType": "https://slsa.dev/provenance/v1", "bundle": {"dsseEnvelope": {"payload": payload, "payloadType": "application/vnd.in-toto+json", "signatures": []}}}]}, indent=2)
+        responses[att_url] = "attestations.json"
+    reg_meta["dist"] = dist
+    packument = {"name": name, "dist-tags": {"latest": version}, "versions": {version: reg_meta},
+                 "time": {"created": created, "modified": published, version: published}, "maintainers": [{"name": "alice"}]}
+    out["packument.json"] = json.dumps(packument, indent=2)
+    out["artifact.tgz"] = blob
+    spec = {"ref": f"npm:{name}@{version}", "responses": responses}
+    if osv: spec["osv"] = osv
+    if registry: spec["registry"] = registry
+    out["check.json"] = json.dumps(spec, indent=2)
+    case(rule, kind, cname, out)
+    return blob
+
+def pypi_case(rule, kind, cname, name="demo-mcp-pkg", version="1.0.0", sdist_only=False, yanked=False):
+    if sdist_only:
+        fname = f"{name.replace('-', '_')}-{version}.tar.gz"
+        blob = tgz({"setup.py": "from setuptools import setup\nsetup()\n", "PKG-INFO": "Name: demo\n"}, root=f"{name}-{version}")
+        ptype = "sdist"
+    else:
+        fname = f"{name.replace('-', '_')}-{version}-py3-none-any.whl"
+        blob = wheel({"demo/__init__.py": "", f"{name.replace('-', '_')}-{version}.dist-info/METADATA": "Name: demo\n"})
+        ptype = "bdist_wheel"
+    file_url = f"https://files.pythonhosted.org/packages/xx/{fname}"
+    f = {"filename": fname, "url": file_url, "packagetype": ptype, "digests": {"sha256": hashlib.sha256(blob).hexdigest()},
+         "upload_time_iso_8601": "2026-10-01T00:00:00.000000Z", "yanked": yanked, "yanked_reason": "Broken build" if yanked else None}
+    info = {"name": name, "version": version, "license": "MIT", "project_urls": {"Source": "https://github.com/example/demo"}, "author": "Example", "yanked": yanked}
+    first = dict(f, upload_time_iso_8601="2024-01-01T00:00:00.000000Z")
+    project = {"info": info, "releases": {"0.1.0": [first], version: [f]}}
+    spec = {"ref": f"pypi:{name}=={version}", "responses": {f"{PYPI}/pypi/{name}/json": "project.json", f"{PYPI}/pypi/{name}/{version}/json": "version.json", file_url: "artifact.bin"}}
+    case(rule, kind, cname, {"project.json": json.dumps(project, indent=2), "version.json": json.dumps({"info": info, "urls": [f]}, indent=2),
+                             "artifact.bin": blob, "check.json": json.dumps(spec, indent=2)})
+
+def osv_doc(id_, name, eco="npm", fixed=None, versions=None):
+    aff = {"package": {"ecosystem": eco, "name": name}}
+    if fixed: aff["ranges"] = [{"type": "SEMVER" if eco == "npm" else "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": fixed}]}]
+    if versions: aff["versions"] = versions
+    return {"id": id_, "summary": "Synthetic advisory for tests", "aliases": [], "affected": [aff]}
+
+GOOD = "https://github.com/example/demo"
+npm_case("VMCP-SUP-001", "positive", "near-npm", name="mcp-remotee")
+pypi_case("VMCP-SUP-001", "positive", "near-pypi", name="mcp-server-fetsh")
+npm_case("VMCP-SUP-001", "negative", "unrelated")
+npm_case("VMCP-SUP-003", "positive", "new", created="2026-11-20T00:00:00.000Z", published="2026-11-20T00:00:00.000Z")
+npm_case("VMCP-SUP-003", "negative", "established")
+npm_case("VMCP-SUP-004", "positive", "postinstall", meta={"scripts": {"postinstall": "node setup.js"}})
+npm_case("VMCP-SUP-004", "positive", "binding-gyp", files={"binding.gyp": "{}"})
+pypi_case("VMCP-SUP-004", "positive", "sdist-only", sdist_only=True)
+npm_case("VMCP-SUP-004", "negative", "build-only")
+pypi_case("VMCP-SUP-004", "negative", "wheel")
+npm_case("VMCP-SUP-005", "positive", "no-attestation")
+npm_case("VMCP-SUP-005", "negative", "attested", attest_repo=GOOD)
+npm_case("VMCP-SUP-006", "positive", "advisory", osv=[osv_doc("OSV-TEST-0001", "demo-mcp-pkg", fixed="1.0.1")])
+npm_case("VMCP-SUP-006", "positive", "malicious", osv=[osv_doc("MAL-TEST-0001", "demo-mcp-pkg", versions=["1.0.0"])])
+npm_case("VMCP-SUP-006", "negative", "fixed-before", osv=[osv_doc("OSV-TEST-0002", "demo-mcp-pkg", fixed="0.9.0")])
+npm_case("VMCP-SUP-008", "positive", "other-repo", attest_repo="https://github.com/someone-else/fork")
+npm_case("VMCP-SUP-008", "negative", "same-repo", attest_repo=GOOD)
+npm_case("VMCP-SUP-009", "positive", "idle", created="2022-01-01T00:00:00.000Z", published="2023-01-01T00:00:00.000Z")
+npm_case("VMCP-SUP-009", "negative", "recent")
+npm_case("VMCP-SUP-010", "positive", "registry-hash", tamper=True)
+npm_case("VMCP-SUP-010", "positive", "provenance-subject", attest_repo=GOOD, attest_bytes=b"different bytes")
+npm_case("VMCP-SUP-010", "negative", "intact", attest_repo=GOOD)
+npm_case("VMCP-SUP-011", "positive", "deprecated", meta={"deprecated": "Use 2.x"})
+pypi_case("VMCP-SUP-011", "positive", "yanked", yanked=True)
+npm_case("VMCP-SUP-011", "negative", "current")
+npm_case("VMCP-SUP-012", "positive", "hidden-script", inner={"scripts": {"build": "tsc", "postinstall": "node x.js"}})
+npm_case("VMCP-SUP-012", "negative", "consistent")
+# Registry cases: build once to learn the hash, then reference it.
+blob = tgz({"package.json": json.dumps({"name": "demo-mcp-pkg", "version": "1.0.0", "license": "MIT", "scripts": {"build": "tsc"}, "dependencies": {}, "repository": {"type": "git", "url": f"git+{GOOD}.git"}}, indent=2), "index.js": "export {};\n"})
+OK_INT = sri512(blob)
+npm_case("VMCP-SUP-013", "positive", "revoked", registry=[entry("npm", "demo-mcp-pkg", OK_INT, "demo-mcp-pkg-1.0.0.tgz", status="revoked", revocationReason="Maintainer account compromised (synthetic)")])
+npm_case("VMCP-SUP-013", "negative", "active", registry=[entry("npm", "demo-mcp-pkg", OK_INT, "demo-mcp-pkg-1.0.0.tgz")])
+npm_case("VMCP-DRF-006", "positive", "registry-hash", registry=[entry("npm", "demo-mcp-pkg", SHA512_OTHER, "demo-mcp-pkg-1.0.0.tgz")])
+npm_case("VMCP-DRF-006", "negative", "registry-match", registry=[entry("npm", "demo-mcp-pkg", OK_INT, "demo-mcp-pkg-1.0.0.tgz")])
+
 # ---------------- write ----------------
 shutil.rmtree(ROOT, ignore_errors=True)
 for rule, kinds in cases.items():
@@ -181,6 +321,10 @@ for rule, kinds in cases.items():
             for rel, content in files.items():
                 p = os.path.join(base, *rel.split("/"))
                 os.makedirs(os.path.dirname(p), exist_ok=True)
+                if isinstance(content, bytes):
+                    with open(p, "wb") as fh:
+                        fh.write(content)
+                    continue
                 with open(p, "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(content if content.endswith("\n") else content + "\n")
 print(sum(len(n) for k in cases.values() for n in k.values()), "fixture cases for", len(cases), "rules")

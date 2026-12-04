@@ -13,6 +13,7 @@ In scope:
 - Regex denial of service.
 - Secrets leaking into reports, lockfiles or logs without redaction.
 - Network requests the docs say do not happen.
+- Archive bombs or path traversal that get past the limits in `src/sources/archive.ts`.
 
 Out of scope: detection gaps, meaning a malicious sample that vouchmcp does not flag. Report those as normal issues or rule proposals.
 
@@ -23,7 +24,8 @@ Only the latest release gets fixes before 1.0.
 ## Our own guarantees
 
 - vouchmcp never executes scanned code and never installs scanned packages.
-- Commands that use the network say so, and `--offline` disables them.
+- Only `check`, `registry submit`, `osv sync` and `registry validate --online` use the network, with HTTPS GET requests to public registries and datasets. `--offline` refuses them.
+- Downloaded archives are unpacked in memory with size, entry-count and compression-ratio limits. Absolute paths, `..` and links are skipped.
 - No telemetry.
 
 ## Reporting a problem in someone else's MCP server

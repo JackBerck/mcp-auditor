@@ -34,6 +34,13 @@ export function toText(report: Report, opts: TextOptions): string {
     for (const e of report.errors) lines.push(`  - ${e}`);
     lines.push("");
   }
+  if (report.registry) {
+    const r = report.registry;
+    lines.push(`Trust registry: ${r.id} (${r.tier}, ${r.status}). ${r.note}`);
+    if (r.review?.caveats.length) lines.push(...r.review.caveats.map((c) => `  caveat: ${c}`));
+    if (r.verdictChange) lines.push(`  Verdict changed by the registry: ${r.verdictChange}`);
+    lines.push("");
+  }
   const counts = countBySeverity(report.findings.filter((f) => !f.suppressed));
   lines.push(
     `Verdict: ${report.verdict}  Grade: ${report.grade} (score ${report.score}/100)  ` +

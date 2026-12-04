@@ -2,6 +2,10 @@
 
 ```
 vouchmcp scan [path]            Scan a config file, tools-list JSON, or project folder (default: .)
+vouchmcp check <package-ref>    Download a package without installing it, verify it, check it
+vouchmcp osv sync <npm|pypi>    Download the public OSV dump for offline vulnerability checks
+vouchmcp osv status             Show offline OSV data
+vouchmcp registry list|show <id>|validate [dir] [--online]|submit <ref>
 vouchmcp discover               List MCP client configs found on this machine
 vouchmcp discover --scan        Discover, then scan everything found
 vouchmcp lock [path]            Write vouchmcp.lock for configs and tool lists under path
@@ -11,7 +15,49 @@ vouchmcp explain <RULE_ID>      Show a rule's rationale, fix and references
 vouchmcp rules                  List all rules
 ```
 
-Planned and not implemented yet: `check <package-ref>`, `registry`, `init-ci`, `--config`, `--sandbox`. Each one exits 2 with a clear message instead of doing something partial.
+Planned and not implemented yet: `github:` package refs, `init-ci`, `--config`, `--sandbox`. Each one exits 2 with a clear message instead of doing something partial.
+
+## Network use
+
+Only these commands use the network, and only with HTTPS GET requests to public registries and datasets:
+
+| Command | Hosts |
+|---|---|
+| `check`, `registry submit` | `registry.npmjs.org` or `pypi.org` and `files.pythonhosted.org` |
+| `osv sync` | `osv-vulnerabilities.storage.googleapis.com` |
+| `registry validate --online` | the registries above, plus the evidence links in the entries |
+
+Nothing about your machine or configs is sent: requests name only the package you asked about. Vulnerability lookups run against the local OSV copy, so package names are not sent to OSV. `--offline` makes these commands exit 2 before any request. Proxies: recent Node versions (tested with 22.23) honour `HTTPS_PROXY` when `NODE_USE_ENV_PROXY=1` is set.
+
+## `check <package-ref>`
+
+```
+vouchmcp check npm:@scope/name@1.2.3
+vouchmcp check pypi:name==1.2.3
+```
+
+Steps:
+
+1. Read the registry metadata.
+2. Download the tarball or wheel. Prefer a pure-Python wheel; fall back to the sdist.
+3. Compare its hash with the registry's.
+4. Unpack it in memory. Archive limits apply, unsafe paths are skipped, and nothing is written to disk or executed.
+5. Read the npm provenance or the PEP 740 attestation.
+6. Look up the local OSV data.
+7. Compare with the trust registry.
+
+Exact versions are required; a dist-tag such as `latest` or no version resolves to the newest release. Ranges are refused.
+
+`check` does not run the server, so it cannot see the server's tool descriptions, and it does not analyze source code. The report says so under "Not checked".
+
+## Offline vulnerability data
+
+`vouchmcp osv sync npm` downloads about 220 MB; `osv sync pypi` downloads about 40 MB. Each builds a sharded index in the cache folder:
+
+- `VOUCHMCP_CACHE_DIR` if set;
+- otherwise `%LOCALAPPDATA%\vouchmcp\cache` on Windows, `~/Library/Caches/vouchmcp` on macOS, or `$XDG_CACHE_HOME/vouchmcp` (default `~/.cache/vouchmcp`) elsewhere.
+
+`check` warns when the data is more than 7 days old. Without it, `check` reports vulnerabilities as not checked.
 
 ## What `scan` reads
 
@@ -46,7 +92,9 @@ If a server already runs in your client, save its `tools/list` response as `<ser
 | `--baseline <report.json>` | Hide findings whose IDs appear in an earlier JSON report |
 | `--lockfile <file>` | Lockfile path for `lock` and `verify` |
 | `--experimental` | Show experimental rules (never counted) |
-| `--offline`, `--no-network` | Accepted. Current commands never use the network. |
+| `--offline`, `--no-network` | Refuse any network use (exit 2 for commands that need it) |
+| `--cache-dir <dir>` | Offline data folder for OSV |
+| `--online` | `registry validate`: also re-download artifacts and check links |
 | `--no-color` | Plain text. `NO_COLOR` is also honoured. |
 | `--json-errors` | Errors as `{"error","kind"}` JSON on stderr |
 

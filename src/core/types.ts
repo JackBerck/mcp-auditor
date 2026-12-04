@@ -1,3 +1,5 @@
+import type { RegistryContext } from "../registry/registry.js";
+
 export const SEVERITIES = ["info", "low", "medium", "high", "critical"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
@@ -97,6 +99,8 @@ export interface Report {
   score: number;
   /** Errors that stopped part of the scan. */
   errors: string[];
+  /** Trust-registry context, only for `check`. Never removes findings. */
+  registry?: RegistryContext;
 }
 
 export type Verdict = "BLOCK" | "REVIEW" | "OK-WITH-NOTES" | "NO-FINDINGS";

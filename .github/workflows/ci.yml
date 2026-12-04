@@ -43,6 +43,18 @@ jobs:
       - run: npm audit --omit=dev --audit-level=moderate
       - name: Runtime dependency licenses
         run: node scripts/check-licenses.mjs
+  registry:
+    # Schema and code validation, then re-download every reviewed artifact and load evidence links.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts && npm run build
+      - run: node dist/cli/index.js registry validate registry/entries --online
   self-scan:
     runs-on: ubuntu-latest
     permissions:

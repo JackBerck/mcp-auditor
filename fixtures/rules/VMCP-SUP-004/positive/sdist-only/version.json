@@ -1,0 +1,25 @@
+{
+  "info": {
+    "name": "demo-mcp-pkg",
+    "version": "1.0.0",
+    "license": "MIT",
+    "project_urls": {
+      "Source": "https://github.com/example/demo"
+    },
+    "author": "Example",
+    "yanked": false
+  },
+  "urls": [
+    {
+      "filename": "demo_mcp_pkg-1.0.0.tar.gz",
+      "url": "https://files.pythonhosted.org/packages/xx/demo_mcp_pkg-1.0.0.tar.gz",
+      "packagetype": "sdist",
+      "digests": {
+        "sha256": "bb1e3b8c5892bd536e401fe020fb5664b29d83075a4110071a88fcca4ce5cfe4"
+      },
+      "upload_time_iso_8601": "2026-10-01T00:00:00.000000Z",
+      "yanked": false,
+      "yanked_reason": null
+    }
+  ]
+}

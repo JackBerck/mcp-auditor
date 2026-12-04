@@ -51,6 +51,12 @@ Caps: `BLOCK` always grades F. `REVIEW` grades C at best.
 
 `scan` exits 1 when any counted finding has severity at or above `--severity-threshold` (default `high`). The verdict does not change the exit code.
 
-## Registry signal (planned, M4)
+## Registry signal (`check` only)
 
-A registry entry will never remove a finding. It can only add context, and it can lower the verdict only for an exact version and artifact-hash match. This is not implemented yet.
+A registry entry never removes a finding. It can change `REVIEW` to `OK-WITH-NOTES` only when:
+
+- the version and artifact hash match the review exactly;
+- the entry is active and unexpired;
+- the reviewers already saw every rule that caused `REVIEW`.
+
+`BLOCK` never changes. The grade is recomputed from the same score. The exit code is unchanged, because it depends only on `--severity-threshold`. Details are in REGISTRY-GOVERNANCE.md.

@@ -1,0 +1,60 @@
+{
+  "ref": "npm:demo-mcp-pkg@1.0.0",
+  "responses": {
+    "https://registry.npmjs.org/demo-mcp-pkg": "packument.json",
+    "https://registry.npmjs.org/demo-mcp-pkg/-/demo-mcp-pkg-1.0.0.tgz": "artifact.tgz"
+  },
+  "registry": [
+    {
+      "schemaVersion": 1,
+      "id": "npm/demo-mcp-pkg",
+      "ecosystem": "npm",
+      "package": "demo-mcp-pkg",
+      "repository": "https://github.com/example/demo",
+      "publisher": {
+        "name": "Example Org",
+        "verification": [
+          {
+            "method": "repository-org",
+            "detail": "Synthetic fixture",
+            "evidence": "https://github.com/example"
+          }
+        ]
+      },
+      "tier": "vendor-verified",
+      "status": "active",
+      "reviews": [
+        {
+          "version": "1.0.0",
+          "artifact": {
+            "filename": "demo-mcp-pkg-1.0.0.tgz",
+            "integrity": "sha512-tBuGzv6O5xedRBPXpgywzQerAFSx8zGcfxDfFleUNLyPFtvwKfkM//ZgOO6mgRA6s+zcdIQnUEqDklwujpXEGA=="
+          },
+          "toolDefinitionHash": null,
+          "toolDefinitionNote": "Synthetic fixture: no tool run",
+          "reviewedAt": "2026-11-01",
+          "expires": "2027-04-30",
+          "reviewers": [
+            "reviewer-a"
+          ],
+          "toolRun": {
+            "tool": "vouchmcp",
+            "toolVersion": "0.0.0",
+            "rulesVersion": "2026.12.0",
+            "verdict": "OK-WITH-NOTES",
+            "findings": [
+              "VMCP-SUP-005"
+            ]
+          },
+          "evidence": [
+            {
+              "title": "Synthetic fixture",
+              "url": "https://example.com/review"
+            }
+          ],
+          "caveats": []
+        }
+      ]
+    }
+  ]
+}
