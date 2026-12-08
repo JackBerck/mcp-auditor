@@ -25,6 +25,10 @@ export function toMarkdown(report: Report): string {
         `| ${f.severity} | ${f.confidence} | ${f.ruleId} | ${esc(f.subject ?? "")} | ${esc(f.message)} |`,
       );
     }
+  } else if (report.errors.length) {
+    out.push(
+      `INCOMPLETE: ${report.errors.length} error(s) stopped part of the scan. No findings were reported for what could be read; this is not a clean result.`,
+    );
   } else {
     out.push(
       `No findings at rules version ${report.rulesVersion}. This is not a guarantee of safety.`,

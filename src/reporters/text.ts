@@ -46,7 +46,11 @@ export function toText(report: Report, opts: TextOptions): string {
     `Verdict: ${report.verdict}  Grade: ${report.grade} (score ${report.score}/100)  ` +
       `Findings: ${counts}${suppressed ? `  Suppressed: ${suppressed}` : ""}`,
   );
-  if (report.verdict === "NO-FINDINGS") {
+  if (report.errors.length) {
+    lines.push(
+      `INCOMPLETE: ${report.errors.length} error(s) stopped part of the scan. The verdict above covers only what could be read, not a clean result.`,
+    );
+  } else if (report.verdict === "NO-FINDINGS") {
     lines.push(
       `No findings at rules version ${report.rulesVersion}. This is not a guarantee of safety.`,
     );
