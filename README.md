@@ -20,7 +20,7 @@ It explains every finding, pins what you approved in a lockfile, and fails CI wh
 - 🧾 **Explainable.** 53 rules, each with a rationale, a fix, references and test fixtures. `vouchmcp explain <RULE>` shows the details.
 - ✅ **Human-reviewed trust registry.** Reviews are pinned to an exact version and artifact hash. A review adds context; it never hides a finding.
 
-> Status: **0.1.0-rc.1, pre-release.** Not yet on npm; install from source (below). CI passes on Windows, macOS and Linux with Node 20 and 22.
+> Status: **0.1.0-rc.1, pre-release.** Published on npm as a release candidate under the `next` tag (with provenance); you can also install from source (below). CI passes on Windows, macOS and Linux with Node 20 and 22.
 
 ---
 
@@ -93,7 +93,7 @@ Verdict: BLOCK  Grade: F (score 40/100)  Findings: 1 critical, 1 high, 1 medium,
 
 Requires **Node.js 20 or newer** on Windows, macOS or Linux.
 
-**From source (current):**
+**From source:**
 
 ```sh
 git clone https://github.com/JackBerck/mcp-auditor.git
@@ -105,11 +105,11 @@ npm link            # optional: puts `vouchmcp` on your PATH
 
 Without `npm link`, run `node dist/cli/index.js <command>`.
 
-**From npm (release candidate, with npm provenance):**
+**From npm (release candidate, with npm provenance; use the `next` tag):**
 
 ```sh
-npx @jackberck/vouchmcp scan .        # one-off
-npm install -g @jackberck/vouchmcp    # or install globally; the command is `vouchmcp`
+npx @jackberck/vouchmcp@next scan .        # one-off
+npm install -g @jackberck/vouchmcp@next    # or install globally; the command is `vouchmcp`
 ```
 
 The npm package is scoped as `@jackberck/vouchmcp`. npm refused the unscoped name `vouchmcp` as too similar to an existing package, and `mcp-auditor` is taken.
