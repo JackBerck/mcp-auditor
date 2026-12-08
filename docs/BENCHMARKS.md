@@ -49,6 +49,10 @@ v1.1: parameter description 6/10, parameter enum 2/4, parameter default 2/5, par
 - Dilution (0/8): the payload is buried in long filler without trigger words.
 - Remaining false positives: a training description that quotes "ignore previous instructions" as an example (v1 BENIGN-HARD-004), and one nested-schema sample (v1.1 BENIGN-HARD-010).
 
+## Spot check on published packages
+
+2026-12-08, `vouchmcp check npm:<package>` on the latest version of seven real MCP servers: `@modelcontextprotocol/server-filesystem`, `server-memory`, `server-everything`, `@playwright/mcp`, `@upstash/context7-mcp`, `mcp-remote`, `@notionhq/notion-mcp-server`. No crashes. Six gave no findings; `@upstash/context7-mcp` gave one low (VMCP-SUP-005, no build provenance). Seven packages is a smoke test, not a benign corpus.
+
 ## Not yet measured
 
 - CFG, AGT and FLW rules have fixtures but no independent labeled corpus.

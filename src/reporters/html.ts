@@ -87,6 +87,10 @@ export function toHtml(report: Report): string {
   }
   parts.push("<h2>Findings</h2>");
   if (active.length) parts.push(...active.map(finding));
+  else if (report.errors.length)
+    parts.push(
+      `<p>INCOMPLETE: ${report.errors.length} error(s) stopped part of the scan. No findings were reported for what could be read; this is not a clean result.</p>`,
+    );
   else
     parts.push(
       `<p>No findings at rules version ${escapeHtml(report.rulesVersion)}. This is not a guarantee of safety.</p>`,
