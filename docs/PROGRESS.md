@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M7 release candidate `0.1.0-rc.1`: **built, not published to npm**. The repository is public at https://github.com/JackBerck/mcp-auditor.
+M7 release candidate `0.1.0-rc.1`: **published to npm** as `@jackberck/vouchmcp@0.1.0-rc.1` (dist-tag `next`, with provenance). The repository is public at https://github.com/JackBerck/mcp-auditor.
 
 ## Decisions taken at the M0 gate (2026-12-04)
 
@@ -65,7 +65,7 @@ Scope option A, name `vouchmcp`, registry npm plus PyPI, license Apache-2.0. See
 
 ## Next
 
-- Maintainer: add `NPM_TOKEN` (or trusted publishing), then run the release workflow to publish `0.1.0-rc.1` under the `next` tag.
+- Maintainer: remove the `latest` dist-tag from `0.1.0-rc.1` (`npm dist-tag rm @jackberck/vouchmcp latest`) and deprecate the `0.0.0-stage` placeholder (`npm deprecate @jackberck/vouchmcp@0.0.0-stage "placeholder, use 0.1.0-rc.1"`).
 - M5 (source analysis), reduced under option A, and sandboxed tool-list capture are future work.
 
 ## Blockers
